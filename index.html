@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NotesMarket — tìm tài liệu, luyện thi và học cùng cộng đồng.">
+  <title>NotesMarket — Không gian học tập</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="logo" href="#home"><img src="assets/logo.svg" alt="">Notes<span>Market</span></a>
+    <nav aria-label="Điều hướng chính" id="nav"></nav>
+    <div class="rail-bottom">
+      <img src="assets/study.webp" alt="" loading="lazy">
+      <button class="subtle" data-open="about">Về NotesMarket <span aria-hidden="true">↗</span></button>
+    </div>
+  </aside>
+  <div class="shell">
+    <header class="topbar">
+      <button class="icon-button menu" id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu"></button>
+      <form class="search" id="search" role="search">
+        <span id="search-icon"></span>
+        <input id="query" type="search" placeholder="Tìm tài liệu, môn học, câu hỏi…" aria-label="Tìm kiếm">
+        <kbd>Ctrl K</kbd>
+      </form>
+      <button class="collection" data-open="saved" id="collection">Đã lưu <span id="saved-count">0</span></button>
+    </header>
+    <main id="main"></main>
+    <footer>© NotesMarket <span>Không gian học tập</span></footer>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><form method="dialog"><button class="icon-button" aria-label="Đóng">×</button></form></div>
+    <div id="dialog-content"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,207 @@
+const icons = {
+  home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
+  book: '<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/>',
+  cart: '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 4h3l2 12h12l2-8H6"/>',
+  chat: '<path d="M21 11a8 8 0 0 1-8 8H9l-5 3v-5a8 8 0 0 1-1-6 9 9 0 0 1 18 0zM8 11h1m3 0h1m3 0h1"/>',
+  quiz: '<path d="m2 9 10-5 10 5-10 5zm4 2v6c4 3 8 3 12 0v-6m4-2v6"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+  people: '<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3zm14-17a3 3 0 0 1 0 6m3 5a3 3 0 0 1 3 3v3"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  save: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4zm-11 11 11-11"/>',
+  spark: '<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10z"/>'
+};
+const icon = (name) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + icons[name] + '</svg>';
+const sections = [
+  ['home','Trang chủ','home'], ['library','Kho tài liệu','book'], ['market','Mua bán tài liệu','cart'],
+  ['qa','Hỏi đáp','chat'], ['quiz','Thi thử','quiz'], ['courses','Khóa học','play'], ['community','Cộng đồng','people']
+];
+const docs = [
+  {id:'ielts', title:'IELTS Writing Task 2', subject:'Tiếng Anh', art:'english', price:0, desc:'Lập dàn ý, chọn ví dụ và tự kiểm tra một bài luận dạng Opinion.', body:'Mở bài: diễn đạt lại đề và nêu quan điểm. Thân bài: mỗi đoạn trình bày một luận điểm, giải thích và đưa ví dụ. Kết bài: nhắc lại quan điểm và tóm tắt hai luận điểm. Bài tập: Lập dàn ý cho đề “Schools should teach financial literacy. To what extent do you agree?”'},
+  {id:'marketing', title:'Digital Marketing căn bản', subject:'Marketing', art:'marketing', price:0, desc:'Từ nghiên cứu khách hàng đến đo lường hiệu quả chiến dịch.', body:'Xác định khách hàng mục tiêu, mục tiêu chiến dịch và kênh tiếp cận. Giả sử bạn có 1.000 lượt hiển thị và 40 lượt nhấp. CTR là 40 / 1.000 × 100% = 4%. Bài tập: đề xuất hai nội dung để thử nghiệm cho cùng một đối tượng.'},
+  {id:'math', title:'Chuyên đề Hàm số lớp 12', subject:'Toán học', art:'math', price:0, desc:'Ôn tập đạo hàm, cực trị và tính đơn điệu qua ví dụ ngắn.', body:'Cho f(x) = x² − 4x + 3. Ta có f′(x) = 2x − 4. Đạo hàm âm khi x < 2 và dương khi x > 2, nên hàm giảm trên (−∞; 2), tăng trên (2; +∞). Giá trị cực tiểu là f(2) = −1.'},
+  {id:'listen', title:'IELTS Listening Practice', subject:'Tiếng Anh', art:'english', price:120000, desc:'Tài liệu minh họa cho mục luyện nghe và phân tích lỗi.', body:'Khi đọc câu hỏi, xác định loại từ cần điền và giới hạn số từ. Sau mỗi bài, chia lỗi theo nhóm: nghe sai âm, bỏ qua từ khóa hoặc viết sai chính tả.'},
+  {id:'exam', title:'Bộ ôn thi Đại học', subject:'Kỹ năng học tập', art:'study', price:80000, desc:'Kế hoạch ôn tập và theo dõi tiến độ theo tuần.', body:'Lập bảng gồm ba cột: chuyên đề, mức độ tự tin và lịch ôn lại. Mỗi tuần chọn hai chuyên đề còn yếu và làm một đề có bấm thời gian.'},
+  {id:'combo', title:'Combo Toán 12', subject:'Toán học', art:'math', price:150000, desc:'Bộ chuyên đề từ hàm số đến xác suất.', body:'Đề cương gồm đạo hàm, tích phân, tọa độ không gian và xác suất. Bài tập mẫu: tìm các khoảng đơn điệu của f(x) = x³ − 3x.'}
+];
+const initialQuestions = [
+  {id:'q1',title:'Phân biệt hiện tại hoàn thành và hiện tại hoàn thành tiếp diễn thế nào?', answer:'Hiện tại hoàn thành thường nhấn mạnh kết quả. Hiện tại hoàn thành tiếp diễn thường nhấn mạnh quá trình đang diễn ra hoặc vừa kết thúc.'},
+  {id:'q2',title:'Công thức tính diện tích hình tam giác là gì?', answer:'Diện tích bằng một nửa tích của độ dài đáy và chiều cao ứng với đáy đó.'},
+  {id:'q3',title:'Luyện IELTS Speaking một mình nên bắt đầu từ đâu?', answer:'Chọn một câu hỏi Part 1, thu âm câu trả lời và nghe lại để kiểm tra độ rõ, cách nối ý và lỗi ngữ pháp. Sau đó trả lời lại cùng câu hỏi.'}
+];
+const quiz = [
+  {prompt:'Đạo hàm của f(x) = x² − 4x + 3 là gì?',options:['2x − 4','x − 4','2x + 3'],correct:0,why:'Đạo hàm của x² là 2x, của −4x là −4 và của hằng số là 0.'},
+  {prompt:'Nếu đáy tam giác dài 8 cm và chiều cao 5 cm, diện tích là bao nhiêu?',options:['40 cm²','20 cm²','13 cm²'],correct:1,why:'S = 8 × 5 ÷ 2 = 20 cm².'},
+  {prompt:'Khi bài IELTS Writing yêu cầu nêu quan điểm, đoạn mở bài cần làm gì?',options:['Liệt kê toàn bộ ví dụ','Chỉ chép lại đề','Giới thiệu chủ đề và nêu quan điểm'],correct:2,why:'Mở bài có thể diễn đạt lại đề và trình bày quan điểm rõ ràng để định hướng bài viết.'}
+];
+const prompts = [
+  ['Giải đáp thắc mắc','spark','Chọn một câu hỏi có lời giải mẫu trong mục Hỏi đáp.'],
+  ['Gợi ý tài liệu học','book','Bạn có thể bắt đầu với IELTS Writing Task 2, Digital Marketing căn bản hoặc Chuyên đề Hàm số lớp 12.'],
+  ['Luyện với đề mẫu','quiz','Đề mẫu gồm 3 câu về Toán và IELTS Writing.'],
+  ['Tóm tắt kiến thức','save','Để tóm tắt một bài, ghi lại khái niệm chính, một ví dụ, rồi tự trả lời một câu hỏi kiểm tra.']
+];
+const $ = (id) => document.getElementById(id);
+const read = (key) => {try {const value=JSON.parse(localStorage.getItem(key)); return Array.isArray(value) ? value : [];} catch {return [];}};
+const write = (key,value) => {try {localStorage.setItem(key,JSON.stringify(value)); return true;} catch {return false;}};
+const saved = new Set(read('nm-saved'));
+const questions = [...read('nm-questions'),...initialQuestions];
+const esc = (value) => String(value).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normalize = (value) => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/đ/g,'d');
+const money = (value) => new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(value);
+const image = (name) => 'assets/' + name + '.webp';
+let filter = 'Tất cả';
+let quizIndex = 0;
+let answers = [];
+let toastTimer;
+let lastTrigger;
+
+function card(doc) {
+  return '<article class="card"><button class="card-main" data-doc="'+doc.id+'"><img src="'+image(doc.art)+'" alt="" loading="lazy"><div class="card-copy"><span class="tag">'+doc.subject+'</span><h3>'+doc.title+'</h3><p>'+(doc.price ? money(doc.price)+' · Giá mẫu' : 'Miễn phí')+'</p></div></button><button class="bookmark" data-save="'+doc.id+'" aria-label="Lưu '+doc.title+'" aria-pressed="'+saved.has(doc.id)+'">'+icon('save')+'</button></article>';
+}
+const cards = (items) => items.length ? '<div class="cards">'+items.map(card).join('')+'</div>' : '<p class="empty">Chưa có tài liệu phù hợp.</p>';
+function questionList(items) {
+  return '<ul class="questions">'+items.map(q=>'<li><button class="question" data-question="'+esc(q.id)+'"><span class="avatar">?</span>'+esc(q.title)+'</button></li>').join('')+'</ul>';
+}
+function heading(title, symbol, route) {
+  return '<div class="panel-heading"><h2>'+icon(symbol)+title+'</h2>'+(route?'<a class="text-link" href="#'+route+'">Xem tất cả →</a>':'')+'</div>';
+}
+function libraryPanel() {
+  const options=['Tất cả','Tiếng Anh','Marketing','Toán học','Kỹ năng học tập'];
+  const items = docs.filter(d => filter === 'Tất cả' || d.subject === filter);
+  return '<div class="filters" aria-label="Lọc môn học">'+options.map(o=>'<button class="filter '+(filter===o?'active':'')+'" data-filter="'+o+'" aria-pressed="'+(filter===o)+'">'+o+'</button>').join('')+'</div>'+cards(items.slice(0, route()==='home'?3:items.length));
+}
+function home() {
+  const stats=[[docs.length,'Tài liệu mẫu','book'],[questions.length,'Câu hỏi','chat'],[quiz.length,'Câu thi thử','quiz'],[3,'Chủ đề khóa học','play']];
+  const market = docs.filter(d=>d.price).map(d=>'<button class="market-row" data-doc="'+d.id+'"><img src="'+image(d.art)+'" alt=""><span>'+d.title+'</span><strong>'+money(d.price)+'</strong></button>').join('');
+  return '<section class="hero"><img class="hero-art" src="'+image('hero')+'" alt="Robot NotesMarket đọc sách"><div class="hero-copy"><h1>Học thông minh hơn,<br>tiến xa cùng <em>NotesMarket.</em></h1><p>Tìm tài liệu, luyện đề và trao đổi cùng cộng đồng học tập.</p><div class="actions"><a class="primary" href="#library">Khám phá tài liệu →</a><button class="secondary" data-open="about">Tìm hiểu thêm</button></div></div></section>'+
+    '<div class="stats">'+stats.map(([n,label,symbol])=>'<div class="stat"><span class="bubble">'+icon(symbol)+'</span><div><strong>'+n+'</strong><small>'+label+'</small></div></div>').join('')+'</div>'+
+    '<div class="dashboard"><div class="panels"><section class="panel">'+heading('Kho tài liệu','book','library')+'<div id="library-panel">'+libraryPanel()+'</div></section>'+
+    '<div class="pair"><section class="panel">'+heading('Hỏi đáp nhanh','chat','qa')+questionList(questions.slice(0,3))+'<button class="subtle" data-open="ask">Đặt câu hỏi →</button></section>'+
+    '<section class="panel">'+heading('Mua bán tài liệu','cart','market')+'<div class="mini-market">'+market+'</div></section></div>'+
+    '<div class="pair"><section class="panel feature"><img src="'+image('study')+'" alt="" loading="lazy">'+heading('Thi thử','quiz')+'<p>3 câu hỏi có đáp án và lời giải.</p><button class="primary" data-open="quiz">Bắt đầu thi thử →</button></section>'+
+    '<section class="panel">'+heading('Cộng đồng học tập','people')+'<p class="section-intro">Chia sẻ mẹo ôn thi và trao đổi câu hỏi.</p><a class="subtle" href="#community">Vào cộng đồng →</a></section></div></div>'+
+    '<aside class="panel assistant"><div class="assistant-top"><img src="'+image('assistant')+'" alt=""><h2>Trợ lý học tập</h2><p>Chọn một tác vụ có sẵn</p></div><div class="assistant-body">'+prompts.map(([label,symbol],index)=>'<button class="assistant-action" data-prompt="'+index+'">'+icon(symbol)+label+'</button>').join('')+
+    '<form id="assistant-form"><input name="question" aria-label="Câu hỏi cho trợ lý" placeholder="Nhập câu hỏi…" required maxlength="180"><button class="primary" aria-label="Gửi">'+icon('send')+'</button></form></div></aside></div>';
+}
+const route = () => location.hash.slice(1).split('?')[0] || 'home';
+const searchTerm = () => new URLSearchParams(location.hash.split('?')[1] || '').get('q') || '';
+function page(title, intro, content) {
+  return '<div class="page-grid"><section class="panel section-banner"><h1 class="section-title">'+title+'</h1><p class="section-intro">'+intro+'</p></section><section class="panel">'+content+'</section></div>';
+}
+function render() {
+  const current=route(), term=searchTerm();
+  $('nav').innerHTML=sections.map(([id,label,symbol])=>'<a class="nav-link '+(id===current?'active':'')+'" href="#'+id+'"'+(id===current?' aria-current="page"':'')+'>'+icon(symbol)+label+'</a>').join('');
+  $('query').value=current==='search'?term:'';
+  const pages={
+    home,
+    library:()=>page('Kho tài liệu','Duyệt theo môn học hoặc lưu tài liệu để đọc lại.','<div id="library-panel">'+libraryPanel()+'</div>'),
+    market:()=>page('Mua bán tài liệu','Xem mô tả, trang mẫu và giá minh họa.',cards(docs.filter(d=>d.price))),
+    qa:()=>page('Hỏi đáp','Đọc lời giải mẫu hoặc lưu câu hỏi mới trên trình duyệt này.','<div class="large-list">'+questionList(questions)+'<button class="primary" data-open="ask">Đặt câu hỏi</button></div>'),
+    quiz:()=>page('Thi thử','Luyện 3 câu hỏi về Toán và IELTS Writing.','<button class="primary" data-open="quiz">Bắt đầu thi thử</button>'),
+    courses:()=>page('Khóa học','Khám phá bài đọc mở đầu theo từng chủ đề.',cards(docs.filter(d=>!d.price))),
+    community:()=>page('Cộng đồng học tập','Thảo luận mẫu và câu hỏi bạn đã lưu trên trình duyệt.',questionList(questions)+'<button class="primary" data-open="ask">Mở thảo luận</button>'),
+    search:()=>{const match=(s)=>normalize(s).includes(normalize(term)); const found=questions.filter(q=>match(q.title));return page('Kết quả tìm kiếm',term?'Từ khóa “'+esc(term)+'”':'Nhập từ khóa để tìm tài liệu và câu hỏi.',cards(term?docs.filter(d=>match(d.title+' '+d.subject+' '+d.desc)):[])+(term&&found.length?'<div class="large-list"><h2>Câu hỏi</h2>'+questionList(found)+'</div>':''));}
+  };
+  $('main').innerHTML=(Object.hasOwn(pages,current)?pages[current]:home)();
+  $('saved-count').textContent=saved.size;
+}
+function dialog(title, body) {
+  $('dialog-title').textContent=title;
+  $('dialog-content').innerHTML='<div class="dialog-copy">'+body+'</div>';
+  if (!$('dialog').open) {lastTrigger=document.activeElement; $('dialog').showModal();}
+}
+function showDoc(doc) {
+  if (!doc) return;
+  dialog(doc.title,'<img src="'+image(doc.art)+'" alt=""><p>'+doc.desc+'</p><p>'+doc.body+'</p><div class="actions">'+(doc.price?'<span class="tag">Giá mẫu '+money(doc.price)+'</span>':'<button class="primary" data-download="'+doc.id+'">Tải bài mẫu (.txt)</button>')+'<button class="secondary" data-save="'+doc.id+'" aria-pressed="'+saved.has(doc.id)+'">'+(saved.has(doc.id)?'Bỏ lưu':'Lưu tài liệu')+'</button></div>');
+}
+function showQuiz() {
+  const item=quiz[quizIndex];
+  if (!item) {
+    const score=answers.reduce((total,answer,index)=>total+Number(answer===quiz[index].correct),0);
+    dialog('Kết quả thi thử','<p><strong>'+score+'/'+quiz.length+' câu đúng</strong></p>'+quiz.map((q,i)=>'<p><strong>Câu '+(i+1)+' · '+(answers[i]===q.correct?'Đúng':'Sai')+'</strong><br>Đáp án: '+q.options[q.correct]+'. '+q.why+'</p>').join('')+'<button class="primary" data-open="quiz">Làm lại</button>');
+    return;
+  }
+  dialog('Câu '+(quizIndex+1)+' / '+quiz.length,'<p>'+item.prompt+'</p>'+item.options.map((o,i)=>'<button class="secondary choice" data-answer="'+i+'">'+o+'</button>').join(''));
+}
+function showSaved() {
+  dialog('Tài liệu đã lưu',cards(docs.filter(d=>saved.has(d.id))));
+}
+function toast(message) {
+  clearTimeout(toastTimer);
+  $('toast').textContent=message;
+  toastTimer=setTimeout(()=>$('toast').textContent='',2600);
+}
+function open(name) {
+  if (name==='about') dialog('Về NotesMarket','<p>Bản mẫu thư viện học tập với tài liệu, hỏi đáp và đề thi thử. Dữ liệu đã lưu và câu hỏi mới được giữ trên trình duyệt này.</p><p>Giá ở mục mua bán là dữ liệu minh họa. Trợ lý dùng câu trả lời có sẵn.</p>');
+  if (name==='saved') showSaved();
+  if (name==='quiz') {quizIndex=0;answers=[];showQuiz();}
+  if (name==='ask') dialog('Đặt câu hỏi','<form id="ask-form" class="dialog-copy"><label for="ask-title">Câu hỏi của bạn</label><textarea id="ask-title" name="title" minlength="8" maxlength="180" required></textarea><button class="primary">Lưu câu hỏi</button></form>');
+}
+function toggleMenu(force) {
+  const expanded=typeof force==='boolean'?force:!$('sidebar').classList.contains('open');
+  $('sidebar').classList.toggle('open',expanded);
+  $('menu').setAttribute('aria-expanded',expanded);
+  $('menu').setAttribute('aria-label',expanded?'Đóng menu':'Mở menu');
+}
+document.addEventListener('click',(event)=>{
+  const button=event.target.closest('button');
+  if (!button) return;
+  const {doc,save,question,filter:subject,open:action,answer,prompt,download}=button.dataset;
+  if (button.id==='menu') toggleMenu();
+  if (action) open(action);
+  if (doc) showDoc(docs.find(d=>d.id===doc));
+  if (question) {const q=questions.find(item=>item.id===question); if(q) dialog(q.title,'<p>'+esc(q.answer)+'</p>');}
+  if (subject) {filter=subject; $('library-panel').innerHTML=libraryPanel(); [...$('library-panel').querySelectorAll('[data-filter]')].find(b=>b.dataset.filter===subject)?.focus();}
+  if (save) {
+    if (saved.has(save)) saved.delete(save); else saved.add(save);
+    const persistent=write('nm-saved',[...saved]);
+    $('saved-count').textContent=saved.size;
+    document.querySelectorAll('[data-save="'+save+'"]').forEach(b=>b.setAttribute('aria-pressed',saved.has(save)));
+    if ($('dialog-title').textContent==='Tài liệu đã lưu') showSaved();
+    else if (button.closest('dialog') && !button.classList.contains('bookmark')) button.textContent=saved.has(save)?'Bỏ lưu':'Lưu tài liệu';
+    toast(persistent?(saved.has(save)?'Đã lưu tài liệu':'Đã bỏ lưu'):'Đã cập nhật cho phiên hiện tại');
+  }
+  if (answer!==undefined) {answers.push(Number(answer)); quizIndex++; showQuiz();}
+  if (prompt!==undefined) {const [title,,body]=prompts[Number(prompt)];dialog(title,'<p>'+body+'</p>'+(prompt==='2'?'<button class="primary" data-open="quiz">Mở đề thử</button>':prompt==='3'?'':'<a class="text-link" href="#'+(prompt==='0'?'qa':'library')+'">Xem thêm →</a>'));}
+  if (download) {
+    const d=docs.find(item=>item.id===download);
+    const url=URL.createObjectURL(new Blob([d.title,'\n\n',d.body],{type:'text/plain;charset=utf-8'}));
+    const link=document.createElement('a'); link.href=url; link.download=d.id+'-notesmarket.txt'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+});
+document.addEventListener('submit',(event)=>{
+  const form=event.target;
+  if (form.id==='search') {event.preventDefault(); const term=$('query').value.trim(); if(term) location.hash='search?q='+encodeURIComponent(term);}
+  if (form.id==='assistant-form') {
+    event.preventDefault();
+    const message=String(new FormData(form).get('question')).trim();
+    if (!message) return;
+    const query=normalize(message);
+    const response=query.includes('tam giac')?initialQuestions[1].answer:query.includes('speaking')?initialQuestions[2].answer:query.includes('hoan thanh')?initialQuestions[0].answer:'Trợ lý mẫu có sẵn lời giải về diện tích tam giác, IELTS Speaking và thì hiện tại hoàn thành. Bạn cũng có thể tìm tài liệu hoặc lưu câu hỏi trong mục Hỏi đáp.';
+    dialog('Trợ lý học tập','<p><strong>'+esc(message)+'</strong></p><p>'+response+'</p><a class="text-link" href="#qa">Mở Hỏi đáp →</a>');
+  }
+  if (form.id==='ask-form') {
+    event.preventDefault();
+    const title=String(new FormData(form).get('title')).trim();
+    if (title.length<8) {toast('Nhập ít nhất 8 ký tự.');return;}
+    const item={id:'local-'+Date.now(), title, answer:'Câu hỏi đã lưu trên trình duyệt này. Chưa có câu trả lời.'};
+    questions.unshift(item);
+    const persistent=write('nm-questions',questions.filter(q=>q.id.startsWith('local-')));
+    $('dialog').close();
+    render();
+    toast(persistent?'Đã lưu câu hỏi':'Đã thêm câu hỏi cho phiên hiện tại');
+  }
+});
+document.addEventListener('keydown',(event)=>{
+  if ((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&!$('dialog').open) {event.preventDefault();$('query').focus();}
+  if (event.key==='Escape') toggleMenu(false);
+});
+$('dialog').addEventListener('click',(event)=>{
+  if(event.target===$('dialog') || event.target.closest('a[href^="#"]')) $('dialog').close();
+});
+$('dialog').addEventListener('close',()=>{if(lastTrigger?.isConnected) lastTrigger.focus();});
+window.addEventListener('hashchange',()=>{if($('dialog').open) $('dialog').close();toggleMenu(false);render();window.scrollTo(0,0);});
+$('search-icon').innerHTML=icon('search');
+$('menu').innerHTML=icon('menu');
+render();
