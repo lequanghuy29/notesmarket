@@ -97,6 +97,15 @@ function updatePageChrome(current, term) {
   const address = location.pathname + location.search;
   if (renderedAddress === address) return;
   renderedAddress = address;
+  selectMenuItem(current);
+  document.body.dataset.page = current;
+  document.title = (sections.find(([id]) => id === current)?.[1] || 'Tìm kiếm') + ' | StudyHub Pororo';
+  const rail = $('rail-art');
+  const art = image(railImages[current] || 'study');
+  if (rail.getAttribute('src') !== art) rail.src = art;
+  $('query').value = current === 'search' ? term : '';
+}
+function selectMenuItem(current) {
   const activePath = paths[current];
   for (const link of $('nav').querySelectorAll('a')) {
     const active = link.getAttribute('href') === activePath;
@@ -104,12 +113,27 @@ function updatePageChrome(current, term) {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.body.dataset.page = current;
-  document.title = (sections.find(([id]) => id === current)?.[1] || 'Tìm kiếm') + ' | StudyHub Pororo';
-  const rail = $('rail-art');
-  const art = image(railImages[current] || 'study');
-  if (rail.getAttribute('src') !== art) rail.src = art;
-  $('query').value = current === 'search' ? term : '';
+}
+let drawnNavigation;
+function drawNavigation(items) {
+  const links = items.filter(({id,icon:name})=>sections.some(([key])=>key===id) && Object.hasOwn(icons,name));
+  const html = links.map(({id,label,icon:name})=>'<a class="nav-link" href="'+paths[id]+'">'+icon(name)+esc(label)+'</a>').join('');
+  if (html === drawnNavigation) return;
+  drawnNavigation = html;
+  $('nav').innerHTML = html;
+  selectMenuItem(route());
+}
+let loadingNavigation = false;
+async function refreshNavigation() {
+  if (loadingNavigation || document.hidden) return;
+  loadingNavigation = true;
+  $('account-link').textContent = pororoApi.hasSession() ? 'Tài khoản' : 'Đăng nhập';
+  try {
+    const items = await pororoApi.publicMenu();
+    if (Array.isArray(items)) drawNavigation(items);
+  } catch {
+    // Keep the current menu during a temporary network interruption.
+  } finally { loadingNavigation = false; }
 }
 function render() {
   const current=route(), term=searchTerm();
@@ -306,9 +330,15 @@ if (!navigator.connection?.saveData && !navigator.connection?.effectiveType?.end
     }, {once:true});
   }
 }
-$('nav').innerHTML = sections.map(([id,label,symbol])=>'<a class="nav-link" href="'+paths[id]+'">'+icon(symbol)+label+'</a>').join('');
+drawNavigation(sections.map(([id,label,symbol])=>({id,label,icon:symbol})));
+document.addEventListener('visibilitychange', refreshNavigation);
+window.addEventListener('storage',(event)=>{
+  if (event.key === pororoApi.menuUpdateKey || event.key === pororoApi.storageKey) refreshNavigation();
+});
+window.setInterval(refreshNavigation, 30000);
 $('search-icon').innerHTML=icon('search');
 $('menu').innerHTML=icon('menu');
 restorePagePreferences();
 migrateLegacyRoute();
 render();
+refreshNavigation();

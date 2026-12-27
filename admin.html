@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Quản trị | StudyHub Pororo</title>
+  <link rel="icon" href="/assets/pororo-favicon.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/pages.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script defer src="/pororo-auth.js"></script>
+  <script defer src="/admin.js"></script>
+</head>
+<body class="admin-body">
+  <header class="admin-top">
+    <a class="admin-brand" href="/"><img src="/assets/pororo-logo.webp" alt="" width="37" height="38"><span>StudyHub Pororo</span></a>
+    <div class="admin-top-actions">
+      <a class="secondary" href="/">Về trang học ↗</a>
+      <button id="logout" class="secondary" type="button" hidden>Đăng xuất</button>
+    </div>
+  </header>
+  <main class="admin-shell" id="admin-shell">
+    <p id="admin-status" class="admin-status" role="status" aria-live="polite" hidden></p>
+    <section id="account-view" class="panel account-card">
+      <h1 id="account-title">Tài khoản StudyHub Pororo</h1>
+      <p id="account-copy">Đang kiểm tra phiên đăng nhập…</p>
+      <form id="signin" hidden>
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary" type="submit">Đăng nhập</button>
+      </form>
+      <form id="set-password" hidden>
+        <label>Mật khẩu mới <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+        <label>Nhập lại mật khẩu <input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+        <button class="primary" type="submit">Đặt mật khẩu</button>
+      </form>
+      <a id="admin-entry" class="primary" href="/admin" hidden>Mở trang quản trị →</a>
+      <button id="recover" type="button" class="text-button" hidden>Quên mật khẩu?</button>
+      <a id="home-entry" class="secondary" href="/" hidden>Về trang học →</a>
+    </section>
+    <section id="workspace" hidden>
+      <header class="admin-intro">
+        <div><h1>Quản trị StudyHub Pororo</h1><p id="role-caption"></p></div>
+        <div class="admin-tabs" aria-label="Mục quản trị">
+          <button class="subtle active" type="button" data-section="menu" aria-pressed="true">Cài đặt menu</button>
+          <button class="subtle" type="button" data-section="members" aria-pressed="false" hidden>Phân quyền</button>
+        </div>
+      </header>
+      <div id="menu-section" class="admin-grid">
+        <section class="panel menu-editor">
+          <div class="admin-card-head"><div><h2>Mục điều hướng</h2><p id="revision-label"></p></div></div>
+          <form id="menu-form">
+            <div id="menu-rows" class="menu-rows"></div>
+            <div class="admin-actions">
+              <button type="submit" class="primary" id="save-draft">Lưu nháp</button>
+              <button type="button" class="primary" id="publish-menu" hidden>Xuất bản</button>
+              <button type="button" class="secondary" id="reload-menu">Tải bản trên máy chủ</button>
+            </div>
+          </form>
+        </section>
+        <aside class="admin-side">
+          <section class="panel">
+            <div class="admin-card-head"><h2>Xem trước menu</h2><label>Đối tượng <select id="preview-audience"><option value="all">Khách</option><option value="members">Thành viên</option></select></label></div>
+            <ol id="menu-preview" class="preview-menu"></ol>
+          </section>
+          <section class="panel">
+            <div class="admin-card-head"><h2>Lịch sử chỉnh sửa</h2></div>
+            <div id="menu-history" class="menu-history"></div>
+          </section>
+        </aside>
+      </div>
+      <section id="members-section" class="panel" hidden>
+        <div class="admin-card-head"><div><h2>Phân quyền tài khoản</h2><p>Tìm tài khoản đã đăng ký. Chủ tài khoản cần xác nhận email trước khi đổi vai trò.</p></div></div>
+        <form id="member-search" class="member-search"><label>Email <input name="query" type="search" placeholder="Tìm theo email"></label><button class="primary">Tìm</button></form>
+        <div id="members-list" class="members-list"></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="admin-confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2><p id="confirm-copy"></p>
+    <form method="dialog" class="admin-actions"><button class="secondary" value="cancel" autofocus>Hủy</button><button id="confirm-action" class="primary" value="confirm">Xác nhận</button></form>
+  </dialog>
+</body>
+</html>

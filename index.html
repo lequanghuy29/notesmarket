@@ -9,6 +9,7 @@
   <link rel="icon" href="/assets/pororo-favicon.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/pages.css">
+  <script src="/pororo-auth.js" defer></script>
   <script src="/pages.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -37,6 +38,7 @@
         <kbd>Ctrl K</kbd>
       </form>
       <div class="top-actions">
+        <a class="collection account-link" id="account-link" href="/dang-nhap">Đăng nhập</a>
         <button class="collection" data-open="saved" id="collection">Đã lưu <span id="saved-count">0</span></button>
         <button class="icon-button" data-feature="notifications" aria-label="Thông báo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20a2 2 0 0 0 4 0"/></svg></button>
         <button class="icon-button" data-feature="theme" aria-label="Đổi giao diện" aria-pressed="false">☼</button>

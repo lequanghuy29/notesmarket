@@ -2,6 +2,7 @@
   "framework": null,
   "cleanUrls": true,
   "rewrites": [
+    { "source": "/dang-nhap", "destination": "/admin" },
     { "source": "/kho-tai-lieu", "destination": "/index" },
     { "source": "/mua-ban-tai-lieu", "destination": "/index" },
     { "source": "/hoi-dap", "destination": "/index" },
