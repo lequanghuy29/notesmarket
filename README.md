@@ -4,7 +4,18 @@ Website mẫu tiếng Việt cho thư viện học tập, hỏi đáp và luyệ
 
 ## Chạy thử
 
-Mở `index.html` bằng trình duyệt, hoặc chạy `python -m http.server 8000` trong thư mục dự án rồi mở `http://localhost:8000`.
+Chạy `vercel dev` trong thư mục dự án và mở URL do CLI hiển thị. Vercel dùng quy tắc trong `vercel.json` để phục vụ trực tiếp các URL của từng trang.
+
+| Trang | Đường dẫn |
+| --- | --- |
+| Trang chủ | `/` |
+| Kho tài liệu | `/kho-tai-lieu` |
+| Mua bán tài liệu | `/mua-ban-tai-lieu` |
+| Hỏi đáp | `/hoi-dap` |
+| Thi thử | `/thi-thu` |
+| Khóa học | `/khoa-hoc` |
+| Cộng đồng | `/cong-dong` |
+| Hỏi AI | `/hoi-ai` |
 
 ## Triển khai Vercel
 
@@ -13,5 +24,5 @@ Nhập repo này vào Vercel, chọn preset **Other** và dùng thư mục gốc
 ## Phạm vi demo
 
 - Tìm kiếm tiếng Việt có dấu hoặc không dấu, lọc theo môn, xem và tải tài liệu mẫu.
-- Lưu tài liệu và câu hỏi trong trình duyệt, làm bài thi thử và xem lời giải.
-- Kho tài liệu thương mại dùng giá minh họa. Trợ lý dùng nội dung có sẵn. Dữ liệu dùng chung, tài khoản, thanh toán và mô hình AI cần tích hợp ở phiên bản sau.
+- Tài liệu đã lưu, bài đăng, bình luận, tin nhắn thử, lịch sử thi và tiến độ khóa học lưu trên trình duyệt.
+- Mua bán hiển thị giá minh họa. Khóa học dùng bài giảng dạng đọc, đề thi dùng câu hỏi mẫu và trợ lý dùng nội dung có sẵn. Tài khoản, thanh toán, dữ liệu dùng chung và mô hình AI là các phần cần tích hợp khi chuyển sang sản phẩm thực tế.
