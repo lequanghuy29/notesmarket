@@ -2,16 +2,23 @@ const paths = {
   home:'/', library:'/kho-tai-lieu', market:'/mua-ban-tai-lieu', qa:'/hoi-dap', quiz:'/thi-thu',
   courses:'/khoa-hoc', community:'/cong-dong', ai:'/hoi-ai', search:'/tim-kiem'
 };
+const ieltsCoursePath = '/khoa-hoc/ielts-foundation';
+const pageBanners = {
+  home:'hero', library:'banner-library', market:'banner-market', qa:'banner-qa',
+  quiz:'banner-quiz', courses:'banner-courses', community:'banner-community', ai:'ai-art'
+};
 const railImages = {qa:'chat-art', community:'chat-art', ai:'ai-art', market:'study', library:'study', courses:'study', quiz:'study'};
 const routeForPath = (pathname) => {
   const clean = pathname.replace(/\/$/, '') || '/';
-  if (clean === '/khoa-hoc/ielts-foundation') return 'courses';
+  if (clean === ieltsCoursePath) return 'courses';
   return Object.keys(paths).find((key) => paths[key] === clean) || 'home';
 };
 function migrateLegacyRoute() {
-  if (location.pathname !== '/' || !location.hash) return;
+  if (location.pathname !== '/' || !location.hash) return false;
   const [key, query] = location.hash.slice(1).split('?');
-  if (Object.hasOwn(paths, key)) history.replaceState(null, '', paths[key] + (query ? '?' + query : ''));
+  if (!Object.hasOwn(paths, key)) return false;
+  history.replaceState(history.state, '', paths[key] + (query ? '?' + query : ''));
+  return true;
 }
 function updateInternalLinks(parent) {
   parent.querySelectorAll('a[href^="#"]').forEach((link) => {
@@ -62,7 +69,7 @@ const pageState = {library:'Tất cả', market:'Tất cả', qa:'Tất cả', c
 const makeId = () => typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now())+'-'+Math.random().toString(36).slice(2);
 const banner = (title, intro, art, extra = '') => `
   <section class="reference-banner">
-    <img src="${image(art)}" alt="">
+    <img src="${image(art)}" alt="" fetchpriority="high">
     <div class="banner-inner"><h1>${title}</h1><p>${intro}</p>${extra}</div>
   </section>`;
 const badgeRow = (items) => `<div class="banner-badges">${items.map(([symbol, label]) => `<span>${icon(symbol)}${label}</span>`).join('')}</div>`;
@@ -89,7 +96,7 @@ function catalogCards(items, selling) {
 function libraryPage() {
   const items = [...librarySamples,...docs.filter((item) => !item.price)];
   return split(
-    banner('Kho tài liệu','Tìm bài đọc, biểu mẫu và tài liệu ôn tập theo môn học.', 'banner-library',
+    banner('Kho tài liệu','Tìm bài đọc, biểu mẫu và tài liệu ôn tập theo môn học.', pageBanners.library,
       badgeRow([['book','Tài liệu theo môn'],['save','Lưu để đọc lại'],['people','Tài liệu mẫu']])) +
     `<div class="page-toolbar">${chips(subjects,pageState.library,'catalog')}<div class="view-buttons">${featureButton('▦','grid')}${featureButton('☰','list','secondary')}</div></div>
     ${catalogCards(items.filter((item) => pageState.library==='Tất cả' || documentGroup(item)===pageState.library),false)}`,
@@ -102,7 +109,7 @@ function marketPage() {
   const items = [...read('nm-listings'),...marketSamples,...docs.filter((item) => item.price)];
   const filtered = items.filter((item) => pageState.market==='Tất cả' || documentGroup(item)===pageState.market);
   if (pageState.sort !== 'default') filtered.sort((a,b) => pageState.sort==='low' ? a.price-b.price : b.price-a.price);
-  return split(banner('Mua bán tài liệu','Khám phá tài liệu học tập và trao đổi với người đăng.', 'banner-market',
+  return split(banner('Mua bán tài liệu','Khám phá tài liệu học tập và trao đổi với người đăng.', pageBanners.market,
       badgeRow([['book','Nhiều chủ đề'],['chat','Trao đổi trực tiếp']])+featureButton('Đăng bán tài liệu +','sell'))+
     `<div class="page-toolbar">${chips(subjects,pageState.market,'catalog')}<select id="market-sort" aria-label="Sắp xếp tài liệu"><option value="default">Đề xuất</option><option value="low" ${pageState.sort==='low'?'selected':''}>Giá thấp đến cao</option><option value="high" ${pageState.sort==='high'?'selected':''}>Giá cao đến thấp</option></select></div>${catalogCards(filtered,true)}`,
     sideCard('Trò chuyện','',`<div class="side-label">Tin nhắn · Bản mẫu</div><div class="inbox-list">${miniConversations.map(([name,text],index)=>`<button data-inbox="${index}">${avatar(name)}<span><strong>${name}</strong><small>${text}</small></span></button>`).join('')}</div><img class="inbox-art" src="${image('chat-art')}" alt="" loading="lazy">${statusText('Chọn người bán để thử gửi tin nhắn trên trình duyệt này.')}`,'inbox-panel'));
@@ -122,9 +129,9 @@ function discussionPage(community) {
   const selection=items.filter((post) => pageState[key]==='Tất cả' || pageState[key]===post.category);
   if (pageState[key+'Sort']==='discussed') selection.sort((a,b) => read('nm-replies-'+b.id).length-read('nm-replies-'+a.id).length);
   const lead = community
-    ? banner('Cộng đồng NotesMarket','Chia sẻ tài liệu, trao đổi cách học và kết nối cùng người học khác.', 'banner-community',
+    ? banner('Cộng đồng NotesMarket','Chia sẻ tài liệu, trao đổi cách học và kết nối cùng người học khác.', pageBanners.community,
       badgeRow([['people','Thảo luận theo chủ đề'],['chat','Chia sẻ kinh nghiệm']]))
-    : banner('Hỏi đáp cùng cộng đồng','Đặt câu hỏi, chia sẻ tài liệu và trao đổi kiến thức.', 'banner-qa',
+    : banner('Hỏi đáp cùng cộng đồng','Đặt câu hỏi, chia sẻ tài liệu và trao đổi kiến thức.', pageBanners.qa,
       `<div class="actions">${featureButton('Đặt câu hỏi ngay →','ask-post')}${featureButton('Chia sẻ tài liệu','share-post','secondary')}</div>`);
   const feed = `<div class="page-toolbar">${chips(community?postFilters:postFilters.slice(0,-1),pageState[key],'post-filter')}
     ${community?featureButton('Đăng bài mới +','new-post'):`<select id="discussion-sort" aria-label="Sắp xếp thảo luận"><option value="recent">Mới nhất</option><option value="discussed" ${pageState[key+'Sort']==='discussed'?'selected':''}>Nhiều trả lời</option></select>`}</div>
@@ -168,7 +175,7 @@ function coursePage() {
     ? `<h3>${esc(lesson[0])}</h3><p>${esc(lesson[2])}</p>${featureButton(done.includes(pageState.lesson)?'✓ Đã hoàn thành':'Đánh dấu hoàn thành','complete-lesson','subtle')}`
     : pageState.courseTab==='materials'?'<button class="subtle" data-doc="writing-outline">IELTS Writing – Bài mẫu →</button>'
     : `<a class="subtle" href="${paths.community}">Thảo luận trong cộng đồng →</a>`;
-  return banner('IELTS Foundation','Bắt đầu hành trình IELTS với bài học nền tảng cho cả bốn kỹ năng.', 'banner-courses',
+  return banner('IELTS Foundation','Bắt đầu hành trình IELTS với bài học nền tảng cho cả bốn kỹ năng.', pageBanners.courses,
     badgeRow([['quiz','Trình độ cơ bản'],['play','12 bài học']])+featureButton('Bắt đầu học →','open-lesson'))+
     `<div class="course-layout"><aside class="panel course-list"><h2>Nội dung khóa học</h2>${courseLessons.slice(0,pageState.allLessons?12:5).map(([title,time],index)=>`
       <button class="lesson-button ${pageState.lesson===index?'chosen':''}" data-lesson="${index}" aria-pressed="${pageState.lesson===index}">${icon('play')}<span>Bài ${index+1}: ${title}</span><small>${done.includes(index)?'✓':time}</small></button>`).join('')}
@@ -189,7 +196,7 @@ const readingQuiz = [
 ];
 const practice = {subject:'IELTS', skill:'Reading', level:'Trung bình', minutes:15, questions:[], answers:[], index:0, remaining:0, expires:0, phase:'ready', timer:null};
 function quizPage() {
-  return banner('Thi thử với AI','Luyện đề mẫu, xem điểm và lời giải sau mỗi lượt làm bài.', 'banner-quiz',
+  return banner('Thi thử với AI','Luyện đề mẫu, xem điểm và lời giải sau mỗi lượt làm bài.', pageBanners.quiz,
     badgeRow([['quiz','Đề luyện theo chủ đề'],['play','Có hẹn giờ'],['book','Lời giải chi tiết']]))+
     `<div class="quiz-layout">
       <section class="panel quiz-settings"><h2>Tùy chỉnh bài thi</h2>
@@ -251,7 +258,7 @@ function finishPractice() {
   practice.phase='done';
   const result={subject:practice.runSubject,level:practice.runLevel,total:practice.questions.length,score:practice.questions.filter((q,i)=>q.correct===practice.answers[i]).length};
   write('nm-quiz-results',[result,...read('nm-quiz-results')].slice(0,10));
-  render();
+  if (route()==='quiz') render();
 }
 
 const aiPrompts = [
@@ -275,7 +282,7 @@ function assistantPage() {
     <div class="chat-suggestions"><h3>${icon('spark')} Gợi ý câu hỏi nhanh</h3><div class="chips">${suggestions}</div></div>
     ${savedChat.map((entry)=>`<div class="chat-turn is-user"><div>${esc(entry.question)}</div></div><div class="chat-turn"><img src="${image('ai-art')}" alt=""><div>${esc(entry.answer)}${entry.link?`<p><a class="text-link" href="${paths[entry.link]}">Mở ${entry.link==='quiz'?'đề thi thử':'kho tài liệu'} →</a></p>`:''}</div></div>`).join('')}
     </div><form id="ai-form" class="chat-form"><input name="message" placeholder="Nhập câu hỏi của bạn tại đây…" aria-label="Câu hỏi cho NotesAI" required maxlength="600"><button class="primary" aria-label="Gửi câu hỏi">${icon('send')}</button></form></section>`;
-  return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với NotesAI.', 'ai-art',
+  return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với NotesAI.', pageBanners.ai,
       badgeRow([['spark','Giải thích kiến thức'],['book','Gợi ý học tập'],['quiz','Đề thi thử']]))+chat,
     sideCard('Các tính năng nổi bật','',`<div class="assistant-shortcuts"><a href="${paths.quiz}">${icon('quiz')} Luyện đề thử →</a><button data-ai-prompt="0">${icon('spark')} Giải thích kiến thức →</button><a href="${paths.library}">${icon('book')} Tìm tài liệu →</a><button data-ai-prompt="3">${icon('people')} Mẹo học tập →</button></div>`)+
     sideCard('Trợ lý học tập','ai-art',statusText('Thử lại với một cuộc trò chuyện mới.')+featureButton('Xóa cuộc trò chuyện mẫu','clear-chat','secondary'),'side-purple'));

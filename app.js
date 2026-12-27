@@ -55,6 +55,10 @@ let quizIndex = 0;
 let answers = [];
 let toastTimer;
 let lastTrigger;
+let renderedAddress;
+let pageAnimation;
+const warmedArt = new Set();
+const localPages = new Set([...Object.values(paths), ieltsCoursePath]);
 
 function card(doc) {
   return '<article class="card"><button class="card-main" data-doc="'+doc.id+'"><img src="'+image(doc.art)+'" alt="" loading="lazy"><div class="card-copy"><span class="tag">'+esc(doc.subject)+'</span><h3>'+esc(doc.title)+'</h3><p>'+(doc.price ? money(doc.price)+' · Giá mẫu' : 'Miễn phí')+'</p></div></button><button class="bookmark" data-save="'+doc.id+'" aria-label="Lưu '+esc(doc.title)+'" aria-pressed="'+saved.has(doc.id)+'">'+icon('save')+'</button></article>';
@@ -74,7 +78,7 @@ function libraryPanel() {
 function home() {
   const stats=[[docs.length,'Tài liệu mẫu','book'],[questions.length,'Câu hỏi','chat'],[quiz.length,'Câu thi thử','quiz'],[3,'Chủ đề khóa học','play']];
   const market = docs.filter(d=>d.price).map(d=>'<button class="market-row" data-doc="'+d.id+'"><img src="'+image(d.art)+'" alt=""><span>'+d.title+'</span><strong>'+money(d.price)+'</strong></button>').join('');
-  return '<section class="hero"><img class="hero-art" src="'+image('hero')+'" alt="Robot NotesMarket đọc sách"><div class="hero-copy"><h1>Học thông minh hơn,<br>tiến xa cùng <em>NotesMarket.</em></h1><p>Tìm tài liệu, luyện đề và trao đổi cùng cộng đồng học tập.</p><div class="actions"><a class="primary" href="#library">Khám phá tài liệu →</a><button class="secondary" data-open="about">Tìm hiểu thêm</button></div></div></section>'+
+  return '<section class="hero"><img class="hero-art" src="'+image(pageBanners.home)+'" fetchpriority="high" alt="Robot NotesMarket đọc sách"><div class="hero-copy"><h1>Học thông minh hơn,<br>tiến xa cùng <em>NotesMarket.</em></h1><p>Tìm tài liệu, luyện đề và trao đổi cùng cộng đồng học tập.</p><div class="actions"><a class="primary" href="#library">Khám phá tài liệu →</a><button class="secondary" data-open="about">Tìm hiểu thêm</button></div></div></section>'+
     '<div class="stats">'+stats.map(([n,label,symbol])=>'<div class="stat"><span class="bubble">'+icon(symbol)+'</span><div><strong>'+n+'</strong><small>'+label+'</small></div></div>').join('')+'</div>'+
     '<div class="dashboard"><div class="panels"><section class="panel">'+heading('Kho tài liệu','book','library')+'<div id="library-panel">'+libraryPanel()+'</div></section>'+
     '<div class="pair"><section class="panel">'+heading('Hỏi đáp nhanh','chat','qa')+questionList(questions.slice(0,3))+'<button class="subtle" data-open="ask">Đặt câu hỏi →</button></section>'+
@@ -89,13 +93,27 @@ const searchTerm = () => new URLSearchParams(location.search).get('q') || '';
 function page(title, intro, content) {
   return '<div class="page-grid"><section class="panel section-banner"><h1 class="section-title">'+title+'</h1><p class="section-intro">'+intro+'</p></section><section class="panel">'+content+'</section></div>';
 }
+function updatePageChrome(current, term) {
+  const address = location.pathname + location.search;
+  if (renderedAddress === address) return;
+  renderedAddress = address;
+  const activePath = paths[current];
+  for (const link of $('nav').querySelectorAll('a')) {
+    const active = link.getAttribute('href') === activePath;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.body.dataset.page = current;
+  document.title = (sections.find(([id]) => id === current)?.[1] || 'Tìm kiếm') + ' | NotesMarket';
+  const rail = $('rail-art');
+  const art = image(railImages[current] || 'study');
+  if (rail.getAttribute('src') !== art) rail.src = art;
+  $('query').value = current === 'search' ? term : '';
+}
 function render() {
   const current=route(), term=searchTerm();
-  $('nav').innerHTML=sections.map(([id,label,symbol])=>'<a class="nav-link '+(id===current?'active':'')+'" href="'+paths[id]+'"'+(id===current?' aria-current="page"':'')+'>'+icon(symbol)+label+'</a>').join('');
-  document.body.dataset.page=current;
-  document.title=(sections.find(([id])=>id===current)?.[1] || 'Tìm kiếm')+' | NotesMarket';
-  $('rail-art').src=image(railImages[current] || 'study');
-  $('query').value=current==='search'?term:'';
+  updatePageChrome(current, term);
   const pages={
     home,
     library:()=>page('Kho tài liệu','Duyệt theo môn học hoặc lưu tài liệu để đọc lại.','<div id="library-panel">'+libraryPanel()+'</div>'),
@@ -109,6 +127,51 @@ function render() {
   $('main').innerHTML=(Object.hasOwn(richPages,current)?richPages[current]:Object.hasOwn(pages,current)?pages[current]:home)();
   updateInternalLinks($('main'));
   $('saved-count').textContent=saved.size;
+}
+function internalDestination(link) {
+  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+  const url = new URL(link.href, location.href);
+  const path = url.pathname.replace(/\/$/, '') || '/';
+  if (url.origin === location.origin && !url.hash && localPages.has(path)) return url;
+}
+function warmPageArt(current) {
+  for (const name of [pageBanners[current], railImages[current]]) {
+    if (!name || warmedArt.has(name)) continue;
+    warmedArt.add(name);
+    const poster = new Image();
+    poster.fetchPriority = 'low';
+    poster.src = image(name);
+    poster.decode?.().catch(() => warmedArt.delete(name));
+  }
+}
+function showDestination(resetScroll) {
+  if ($('dialog').open) {
+    lastTrigger = null;
+    $('dialog').close();
+  }
+  toggleMenu(false);
+  render();
+  if (resetScroll) window.scrollTo(0, 0);
+  const main = $('main');
+  const title = main.querySelector('h1');
+  if (title) {
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+  }
+  pageAnimation?.cancel();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    pageAnimation = main.animate?.([{opacity:.9}, {opacity:1}], {duration:150,easing:'ease-out'});
+  }
+}
+function navigate(url) {
+  if (url.href === location.href) {
+    if ($('dialog').open) $('dialog').close();
+    toggleMenu(false);
+    window.scrollTo(0, 0);
+    return;
+  }
+  history.pushState(null, '', url);
+  showDestination(true);
 }
 function dialog(title, body) {
   $('dialog-title').textContent=title;
@@ -150,6 +213,14 @@ function toggleMenu(force) {
   $('menu').setAttribute('aria-label',expanded?'Đóng menu':'Mở menu');
 }
 document.addEventListener('click',(event)=>{
+  if (!event.defaultPrevented && event.button===0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    const url = internalDestination(event.target.closest('a[href]'));
+    if (url) {
+      event.preventDefault();
+      navigate(url);
+      return;
+    }
+  }
   const button=event.target.closest('button');
   if (!button) return;
   const {doc,save,question,filter:subject,open:action,answer,prompt,download}=button.dataset;
@@ -177,7 +248,15 @@ document.addEventListener('click',(event)=>{
 });
 document.addEventListener('submit',(event)=>{
   const form=event.target;
-  if (form.id==='search' && !$('query').value.trim()) event.preventDefault();
+  if (form.id==='search') {
+    event.preventDefault();
+    const query = $('query').value.trim();
+    if (query) {
+      const url = new URL(form.action);
+      url.searchParams.set('q', query);
+      navigate(url);
+    }
+  }
   if (form.id==='assistant-form') {
     event.preventDefault();
     const message=String(new FormData(form).get('question')).trim();
@@ -205,8 +284,29 @@ document.addEventListener('keydown',(event)=>{
 $('dialog').addEventListener('click',(event)=>{
   if(event.target===$('dialog') || event.target.closest('a[href^="#"]')) $('dialog').close();
 });
-$('dialog').addEventListener('close',()=>{if(lastTrigger?.isConnected) lastTrigger.focus();});
-window.addEventListener('hashchange',()=>{if($('dialog').open) $('dialog').close();toggleMenu(false);render();window.scrollTo(0,0);});
+$('dialog').addEventListener('close',()=>{if(lastTrigger?.isConnected) lastTrigger.focus({preventScroll:true});});
+window.addEventListener('popstate',()=> {
+  if (renderedAddress !== location.pathname + location.search) showDestination(false);
+});
+window.addEventListener('hashchange',()=> {
+  if (migrateLegacyRoute()) showDestination(true);
+});
+function warmFromLink(event) {
+  const url = internalDestination(event.target.closest('a[href]'));
+  if (url && url.pathname !== location.pathname) warmPageArt(routeForPath(url.pathname));
+}
+if (!navigator.connection?.saveData && !navigator.connection?.effectiveType?.endsWith('2g')) {
+  document.addEventListener('pointerover', warmFromLink);
+  document.addEventListener('focusin', warmFromLink);
+  if (!navigator.connection?.effectiveType || navigator.connection.effectiveType === '4g') {
+    window.addEventListener('load', () => {
+      const warmBanners = () => Object.keys(pageBanners).forEach(warmPageArt);
+      if (window.requestIdleCallback) window.requestIdleCallback(warmBanners, {timeout:2000});
+      else window.setTimeout(warmBanners, 500);
+    }, {once:true});
+  }
+}
+$('nav').innerHTML = sections.map(([id,label,symbol])=>'<a class="nav-link" href="'+paths[id]+'">'+icon(symbol)+label+'</a>').join('');
 $('search-icon').innerHTML=icon('search');
 $('menu').innerHTML=icon('menu');
 restorePagePreferences();

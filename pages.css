@@ -1,4 +1,5 @@
 :root {
+  scrollbar-gutter: stable;
   --rail: 222px;
   --surface: #fff;
   --soft-surface: #f5f1ff;
