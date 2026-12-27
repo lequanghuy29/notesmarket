@@ -12,7 +12,10 @@
 body { background: radial-gradient(ellipse at 25% 0, #eae3ff 0, transparent 35rem), var(--canvas); }
 .shell { padding-inline: clamp(14px, 1.45vw, 26px); }
 .sidebar { padding: 30px 18px 18px; background: color-mix(in srgb, var(--surface) 94%, #d7c4ff); gap: 38px; }
-.logo { letter-spacing: -.055em; }
+.logo { gap: 8px; min-height: 48px; }
+.logo .brand-mascot { width: 44px; height: auto; margin: 0; flex-shrink: 0; }
+.logo .brand-wordmark { width: min(116px, calc(100% - 52px)); height: auto; margin: 0; }
+.dark .brand-wordmark { filter: brightness(1.65) saturate(.85); }
 .nav-link { padding: 13px 12px; }
 .nav-link:last-child { margin-top: 15px; border-top: 1px solid var(--line); }
 .rail-bottom { display: grid; gap: 18px; margin-top: 0; }

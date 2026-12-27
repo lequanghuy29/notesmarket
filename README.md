@@ -1,4 +1,6 @@
-# NotesMarket
+# StudyHub Pororo
+
+Website chính thức [studyhub-pororo.vercel.app](https://studyhub-pororo.vercel.app/).
 
 Website mẫu tiếng Việt cho thư viện học tập, hỏi đáp và luyện đề. Giao diện dùng HTML, CSS và JavaScript. Bộ minh họa 3D được tạo riêng cho dự án và lưu trong `assets/`.
 

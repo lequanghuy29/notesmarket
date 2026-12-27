@@ -78,7 +78,7 @@ function libraryPanel() {
 function home() {
   const stats=[[docs.length,'Tài liệu mẫu','book'],[questions.length,'Câu hỏi','chat'],[quiz.length,'Câu thi thử','quiz'],[3,'Chủ đề khóa học','play']];
   const market = docs.filter(d=>d.price).map(d=>'<button class="market-row" data-doc="'+d.id+'"><img src="'+image(d.art)+'" alt=""><span>'+d.title+'</span><strong>'+money(d.price)+'</strong></button>').join('');
-  return '<section class="hero"><img class="hero-art" src="'+image(pageBanners.home)+'" fetchpriority="high" alt="Robot NotesMarket đọc sách"><div class="hero-copy"><h1>Học thông minh hơn,<br>tiến xa cùng <em>NotesMarket.</em></h1><p>Tìm tài liệu, luyện đề và trao đổi cùng cộng đồng học tập.</p><div class="actions"><a class="primary" href="#library">Khám phá tài liệu →</a><button class="secondary" data-open="about">Tìm hiểu thêm</button></div></div></section>'+
+  return '<section class="hero"><img class="hero-art" src="'+image(pageBanners.home)+'" fetchpriority="high" alt="Robot StudyHub Pororo đọc sách"><div class="hero-copy"><h1>Học thông minh hơn,<br>tiến xa cùng <em>StudyHub Pororo.</em></h1><p>Tìm tài liệu, luyện đề và trao đổi cùng cộng đồng học tập.</p><div class="actions"><a class="primary" href="#library">Khám phá tài liệu →</a><button class="secondary" data-open="about">Tìm hiểu thêm</button></div></div></section>'+
     '<div class="stats">'+stats.map(([n,label,symbol])=>'<div class="stat"><span class="bubble">'+icon(symbol)+'</span><div><strong>'+n+'</strong><small>'+label+'</small></div></div>').join('')+'</div>'+
     '<div class="dashboard"><div class="panels"><section class="panel">'+heading('Kho tài liệu','book','library')+'<div id="library-panel">'+libraryPanel()+'</div></section>'+
     '<div class="pair"><section class="panel">'+heading('Hỏi đáp nhanh','chat','qa')+questionList(questions.slice(0,3))+'<button class="subtle" data-open="ask">Đặt câu hỏi →</button></section>'+
@@ -105,7 +105,7 @@ function updatePageChrome(current, term) {
     else link.removeAttribute('aria-current');
   }
   document.body.dataset.page = current;
-  document.title = (sections.find(([id]) => id === current)?.[1] || 'Tìm kiếm') + ' | NotesMarket';
+  document.title = (sections.find(([id]) => id === current)?.[1] || 'Tìm kiếm') + ' | StudyHub Pororo';
   const rail = $('rail-art');
   const art = image(railImages[current] || 'study');
   if (rail.getAttribute('src') !== art) rail.src = art;
@@ -201,7 +201,7 @@ function toast(message) {
   toastTimer=setTimeout(()=>$('toast').textContent='',2600);
 }
 function open(name) {
-  if (name==='about') dialog('Về NotesMarket','<p>Bản mẫu thư viện học tập với tài liệu, hỏi đáp và đề thi thử. Dữ liệu đã lưu và câu hỏi mới được giữ trên trình duyệt này.</p><p>Giá ở mục mua bán là dữ liệu minh họa. Trợ lý dùng câu trả lời có sẵn.</p>');
+  if (name==='about') dialog('Về StudyHub Pororo','<p>Bản mẫu thư viện học tập với tài liệu, hỏi đáp và đề thi thử. Dữ liệu đã lưu và câu hỏi mới được giữ trên trình duyệt này.</p><p>Giá ở mục mua bán là dữ liệu minh họa. Trợ lý dùng câu trả lời có sẵn.</p>');
   if (name==='saved') showSaved();
   if (name==='quiz') {quizIndex=0;answers=[];showQuiz();}
   if (name==='ask') dialog('Đặt câu hỏi','<form id="ask-form" class="dialog-copy"><label for="ask-title">Câu hỏi của bạn</label><textarea id="ask-title" name="title" minlength="8" maxlength="180" required></textarea><button class="primary">Lưu câu hỏi</button></form>');
@@ -243,7 +243,7 @@ document.addEventListener('click',(event)=>{
   if (download) {
     const d=allDocuments().find(item=>item.id===download);
     const url=URL.createObjectURL(new Blob([d.title,'\n\n',d.body],{type:'text/plain;charset=utf-8'}));
-    const link=document.createElement('a'); link.href=url; link.download=d.id+'-notesmarket.txt'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const link=document.createElement('a'); link.href=url; link.download=d.id+'-studyhub-pororo.txt'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
 });
 document.addEventListener('submit',(event)=>{

@@ -88,7 +88,7 @@ function catalogCards(items, selling) {
       </button>
       <button class="bookmark" data-save="${item.id}" aria-label="Lưu ${esc(item.title)}" aria-pressed="${saved.has(item.id)}">${icon('save')}</button>
       <div class="catalog-info"><button class="heading-button" data-doc="${item.id}"><h3>${esc(item.title)}</h3></button>
-        ${selling ? `<p class="seller">${avatar(item.seller || 'NotesMarket')}${esc(item.seller || 'NotesMarket')}</p><div class="catalog-bottom"><strong>${money(item.price)}</strong><button class="primary" data-message="${item.id}">${icon('chat')} Nhắn tin</button></div>` :
+        ${selling ? `<p class="seller">${avatar(item.seller || 'StudyHub Pororo')}${esc(item.seller || 'StudyHub Pororo')}</p><div class="catalog-bottom"><strong>${money(item.price)}</strong><button class="primary" data-message="${item.id}">${icon('chat')} Nhắn tin</button></div>` :
           `<p class="catalog-subject">${esc(documentGroup(item))} · Bài đọc mẫu</p><button class="subtle preview-button" data-doc="${item.id}">${icon('book')} Xem bài mẫu</button>`}
       </div>
     </article>`).join('')}</div>`;
@@ -100,7 +100,7 @@ function libraryPage() {
       badgeRow([['book','Tài liệu theo môn'],['save','Lưu để đọc lại'],['people','Tài liệu mẫu']])) +
     `<div class="page-toolbar">${chips(subjects,pageState.library,'catalog')}<div class="view-buttons">${featureButton('▦','grid')}${featureButton('☰','list','secondary')}</div></div>
     ${catalogCards(items.filter((item) => pageState.library==='Tất cả' || documentGroup(item)===pageState.library),false)}`,
-    sideCard('Nâng cấp tài khoản','crown-art',statusText('Xem quyền lợi học tập dự kiến của NotesMarket.')+'<ul class="check-list"><li>Kho tài liệu chuyên sâu</li><li>Đề thi và hướng dẫn ôn tập</li><li>Trợ lý học tập</li></ul>'+featureButton('Xem quyền lợi →','upgrade'),'side-purple') +
+    sideCard('Nâng cấp tài khoản','crown-art',statusText('Xem quyền lợi học tập dự kiến của StudyHub Pororo.')+'<ul class="check-list"><li>Kho tài liệu chuyên sâu</li><li>Đề thi và hướng dẫn ôn tập</li><li>Trợ lý học tập</li></ul>'+featureButton('Xem quyền lợi →','upgrade'),'side-purple') +
     sideCard('Tài liệu của bạn','',statusText('Mở lại các tài liệu bạn đã lưu trên trình duyệt.')+'<button class="subtle" data-open="saved">Xem tài liệu đã lưu</button>') +
     sideCard('Tìm nhanh theo chủ đề','',statusText('Nhập tên tài liệu, môn học hoặc từ khóa vào thanh tìm kiếm.'))
   );
@@ -129,7 +129,7 @@ function discussionPage(community) {
   const selection=items.filter((post) => pageState[key]==='Tất cả' || pageState[key]===post.category);
   if (pageState[key+'Sort']==='discussed') selection.sort((a,b) => read('nm-replies-'+b.id).length-read('nm-replies-'+a.id).length);
   const lead = community
-    ? banner('Cộng đồng NotesMarket','Chia sẻ tài liệu, trao đổi cách học và kết nối cùng người học khác.', pageBanners.community,
+    ? banner('Cộng đồng StudyHub Pororo','Chia sẻ tài liệu, trao đổi cách học và kết nối cùng người học khác.', pageBanners.community,
       badgeRow([['people','Thảo luận theo chủ đề'],['chat','Chia sẻ kinh nghiệm']]))
     : banner('Hỏi đáp cùng cộng đồng','Đặt câu hỏi, chia sẻ tài liệu và trao đổi kiến thức.', pageBanners.qa,
       `<div class="actions">${featureButton('Đặt câu hỏi ngay →','ask-post')}${featureButton('Chia sẻ tài liệu','share-post','secondary')}</div>`);
@@ -138,7 +138,7 @@ function discussionPage(community) {
     <div class="post-feed">${selection.length?selection.map((post) => postCard(post,community)).join(''):'<div class="panel empty">Chưa có bài trong chủ đề này.</div>'}</div>`;
   const topics = sideCard('Chủ đề đang thảo luận','',`<ol class="topic-list">${starterPosts.slice(0,5).map((post)=>`<li><button data-post="${post.id}">${esc(post.title)}</button></li>`).join('')}</ol>`);
   const prompt = community ? sideCard('Tham gia cộng đồng','chat-art',statusText('Chia sẻ câu hỏi hoặc mẹo học của bạn.')+featureButton('Đăng bài ngay →','new-post'),'side-purple') :
-    sideCard('Trợ lý học tập','ai-art',statusText('Thử các gợi ý học tập có sẵn trong NotesAI.')+`<a class="primary" href="${paths.ai}">Mở Hỏi AI →</a>`,'side-purple');
+    sideCard('Trợ lý học tập','ai-art',statusText('Thử các gợi ý học tập có sẵn trong Pororo.')+`<a class="primary" href="${paths.ai}">Mở Hỏi AI →</a>`,'side-purple');
   return community ? lead+split(feed,topics+prompt) : split(lead+feed,topics+prompt);
 }
 function postCard(post, community) {
@@ -207,7 +207,7 @@ function quizPage() {
       ${featureButton('▶ Bắt đầu làm bài','start-test')}</section>
       <section class="panel quiz-work" id="quiz-work">${quizWorkspace()}</section></div>
     <div class="quiz-footer">${sideCard('Kết quả gần đây','',recentQuizResults())}
-      ${sideCard('Học cùng NotesAI','ai-art',statusText('Thử hỏi về cách ôn thi hoặc tìm tài liệu phù hợp.')+`<a class="subtle" href="${paths.ai}">Mở Hỏi AI →</a>`,'side-purple')}</div>`;
+      ${sideCard('Học cùng Pororo','ai-art',statusText('Thử hỏi về cách ôn thi hoặc tìm tài liệu phù hợp.')+`<a class="subtle" href="${paths.ai}">Mở Hỏi AI →</a>`,'side-purple')}</div>`;
 }
 function recentQuizResults() {
   const history=read('nm-quiz-results');
@@ -278,11 +278,11 @@ function assistantPage() {
   const savedChat=read('nm-assistant-chat');
   const suggestions=aiPrompts.map(([title],i)=>`<button class="chip" data-ai-prompt="${i}">${title} →</button>`).join('');
   const chat=`<section class="panel assistant-room"><div class="chat-stream" aria-live="polite" id="ai-stream">
-    <div class="chat-turn"><img src="${image('ai-art')}" alt=""><div><strong>Xin chào! Mình là NotesAI.</strong><p>Hãy chọn một gợi ý hoặc nhập câu hỏi để thử trợ lý học tập.</p><small>Bản demo dùng câu trả lời mẫu.</small></div></div>
+    <div class="chat-turn"><img src="${image('ai-art')}" alt=""><div><strong>Xin chào! Mình là Pororo.</strong><p>Hãy chọn một gợi ý hoặc nhập câu hỏi để thử trợ lý học tập.</p><small>Bản demo dùng câu trả lời mẫu.</small></div></div>
     <div class="chat-suggestions"><h3>${icon('spark')} Gợi ý câu hỏi nhanh</h3><div class="chips">${suggestions}</div></div>
     ${savedChat.map((entry)=>`<div class="chat-turn is-user"><div>${esc(entry.question)}</div></div><div class="chat-turn"><img src="${image('ai-art')}" alt=""><div>${esc(entry.answer)}${entry.link?`<p><a class="text-link" href="${paths[entry.link]}">Mở ${entry.link==='quiz'?'đề thi thử':'kho tài liệu'} →</a></p>`:''}</div></div>`).join('')}
-    </div><form id="ai-form" class="chat-form"><input name="message" placeholder="Nhập câu hỏi của bạn tại đây…" aria-label="Câu hỏi cho NotesAI" required maxlength="600"><button class="primary" aria-label="Gửi câu hỏi">${icon('send')}</button></form></section>`;
-  return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với NotesAI.', pageBanners.ai,
+    </div><form id="ai-form" class="chat-form"><input name="message" placeholder="Nhập câu hỏi của bạn tại đây…" aria-label="Câu hỏi cho Pororo" required maxlength="600"><button class="primary" aria-label="Gửi câu hỏi">${icon('send')}</button></form></section>`;
+  return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với Pororo.', pageBanners.ai,
       badgeRow([['spark','Giải thích kiến thức'],['book','Gợi ý học tập'],['quiz','Đề thi thử']]))+chat,
     sideCard('Các tính năng nổi bật','',`<div class="assistant-shortcuts"><a href="${paths.quiz}">${icon('quiz')} Luyện đề thử →</a><button data-ai-prompt="0">${icon('spark')} Giải thích kiến thức →</button><a href="${paths.library}">${icon('book')} Tìm tài liệu →</a><button data-ai-prompt="3">${icon('people')} Mẹo học tập →</button></div>`)+
     sideCard('Trợ lý học tập','ai-art',statusText('Thử lại với một cuộc trò chuyện mới.')+featureButton('Xóa cuộc trò chuyện mẫu','clear-chat','secondary'),'side-purple'));
@@ -382,7 +382,7 @@ document.addEventListener('click',(event)=>{
   }
   if (d.message) {
     const item=allDocuments().find((entry)=>entry.id===d.message);
-    if (item) openMessage(item.seller || 'NotesMarket','Tài liệu quan tâm: '+item.title);
+    if (item) openMessage(item.seller || 'StudyHub Pororo','Tài liệu quan tâm: '+item.title);
   }
   if (d.inbox!==undefined) openMessage(...miniConversations[Number(d.inbox)]);
   if (d.lesson!==undefined) {pageState.lesson=Number(d.lesson);pageState.courseTab='lecture';render();}
