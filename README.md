@@ -27,7 +27,7 @@ Nhập repo này vào Vercel, chọn preset **Other** và dùng thư mục gốc
 
 ## Quản trị giai đoạn 1
 
-Áp dụng `supabase/migrations/001_admin_menu.sql` trong dự án Supabase riêng của StudyHub Pororo. Đặt Site URL là tên miền Vercel chính thức và thêm `/dang-nhap` vào danh sách URL chuyển hướng của Auth. Mời tài khoản quản trị trong Supabase Auth. Sau khi tài khoản xuất hiện, gán vai trò `admin` cho UUID của tài khoản đó trong `pororo_private.roles` bằng SQL Editor của dự án.
+Áp dụng `supabase/migrations/001_admin_menu.sql` trong dự án Supabase riêng của StudyHub Pororo và tắt tự đăng ký trong Auth. Tạo và kích hoạt tài khoản đầu tiên trên Supabase Auth với định danh nội bộ `admin@accounts.studyhub-pororo.vercel.app`. Người dùng nhập `admin` trên website. Định danh này không dùng để gửi thư. Gán vai trò `admin` cho UUID của tài khoản đó trong `pororo_private.roles` bằng SQL Editor của dự án.
 
 Quản trị viên có thể lưu nháp, xuất bản, khôi phục một bản nháp từ lịch sử và phân quyền. Biên tập viên có thể chỉnh nháp và xem trước. Kiểm duyệt viên và thành viên đăng nhập được ở trang tài khoản. Các RPC phân quyền kiểm tra vai trò trong cơ sở dữ liệu. Website công khai chỉ gọi RPC đọc menu đã xuất bản, có lọc theo đối tượng. Việc ẩn một mục kiểm soát điều hướng. Các trang bài học mẫu vẫn được phục vụ theo URL công khai.
 

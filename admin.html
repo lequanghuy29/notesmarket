@@ -26,7 +26,7 @@
       <h1 id="account-title">Tài khoản StudyHub Pororo</h1>
       <p id="account-copy">Đang kiểm tra phiên đăng nhập…</p>
       <form id="signin" hidden>
-        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Tên đăng nhập <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
         <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Đăng nhập</button>
       </form>
@@ -36,7 +36,7 @@
         <button class="primary" type="submit">Đặt mật khẩu</button>
       </form>
       <a id="admin-entry" class="primary" href="/admin" hidden>Mở trang quản trị →</a>
-      <button id="recover" type="button" class="text-button" hidden>Quên mật khẩu?</button>
+      <button id="change-password" type="button" class="secondary" hidden>Đổi mật khẩu</button>
       <a id="home-entry" class="secondary" href="/" hidden>Về trang học →</a>
     </section>
     <section id="workspace" hidden>
@@ -71,8 +71,8 @@
         </aside>
       </div>
       <section id="members-section" class="panel" hidden>
-        <div class="admin-card-head"><div><h2>Phân quyền tài khoản</h2><p>Tìm tài khoản đã đăng ký. Chủ tài khoản cần xác nhận email trước khi đổi vai trò.</p></div></div>
-        <form id="member-search" class="member-search"><label>Email <input name="query" type="search" placeholder="Tìm theo email"></label><button class="primary">Tìm</button></form>
+        <div class="admin-card-head"><div><h2>Phân quyền tài khoản</h2><p>Chọn vai trò cho tài khoản đã được cấp trên hệ thống.</p></div></div>
+        <form id="member-search" class="member-search"><label>Tên đăng nhập <input name="query" type="search" placeholder="Tìm theo tên đăng nhập"></label><button class="primary">Tìm</button></form>
         <div id="members-list" class="members-list"></div>
       </section>
     </section>

@@ -20,7 +20,6 @@
 .account-card form { display: grid; gap: 13px; }
 .account-card form .primary { justify-self: start; }
 .account-card > .primary,.account-card > .secondary { margin: 4px 4px 0 0; }
-.text-button { background: transparent; padding: 8px 0; color: #6637ce; font-size: 12px; font-weight: 700; }
 .admin-intro { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 17px; }
 .admin-intro p { margin-bottom: 0; }
 .admin-tabs .active { color: white; background: var(--primary-gradient); }

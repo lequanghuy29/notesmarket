@@ -9,9 +9,9 @@
   const iconNames = {home:'Trang chủ', book:'Sách', cart:'Giỏ hàng', chat:'Trò chuyện', quiz:'Thi thử', play:'Khóa học', people:'Cộng đồng', spark:'Trợ lý'};
   const marks = {home:'⌂', book:'▤', cart:'▣', chat:'▰', quiz:'✓', play:'▷', people:'♧', spark:'✦'};
   const eventNames = {draft:'Lưu nháp', publish:'Xuất bản', restore:'Khôi phục thành bản nháp'};
-  const incoming = new URLSearchParams(location.hash.slice(1));
-  const resetLink = ['invite','recovery'].includes(incoming.get('type'));
   const accountOnly = location.pathname.replace(/\/$/, '') === '/dang-nhap';
+  const authSuffix = '@accounts.studyhub-pororo.vercel.app';
+  const displayName = (identifier) => identifier?.endsWith(authSuffix) ? identifier.slice(0,-authSuffix.length) : identifier;
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g,(letter)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[letter]);
   const formatDate = new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'});
   const identical = (a,b) => JSON.stringify(a.map(({id,label,icon,visible,audience})=>[id,label,icon,visible,audience]))
@@ -34,7 +34,7 @@
     const messages = {
       PORORO_FORBIDDEN:'Tài khoản này không có quyền thực hiện thao tác.',
       PORORO_STALE_REVISION:'Có người vừa cập nhật menu. Dữ liệu đang chỉnh của bạn vẫn ở đây. Hãy tải bản trên máy chủ trước khi lưu lại.',
-      PORORO_UNCONFIRMED_USER:'Tài khoản này cần xác nhận email trước khi đổi quyền.',
+      PORORO_UNCONFIRMED_USER:'Tài khoản này chưa được kích hoạt trên hệ thống.',
       PORORO_INVALID_ROLE:'Không thể đổi vai trò cho tài khoản được chọn.',
       PORORO_INVALID_MENU:'Menu cần đủ tám mục với tên, biểu tượng và đối tượng hợp lệ.'
     };
@@ -48,26 +48,22 @@
     byId('account-copy').textContent = description;
     signin.hidden = !options.login;
     reset.hidden = !options.password;
-    byId('recover').hidden = !options.login;
+    byId('change-password').hidden = !options.changePassword;
     byId('admin-entry').hidden = !options.admin;
     byId('home-entry').hidden = !options.home;
     byId('logout').hidden = !user;
   }
 
-  async function openSession(session, passwordFlow = false) {
+  async function openSession(session) {
     user = session?.user || null;
     if (!user) {
-      accountScreen('Đăng nhập StudyHub Pororo','Dùng email và mật khẩu tài khoản do StudyHub Pororo cấp.',{login:true});
-      return;
-    }
-    if (passwordFlow) {
-      accountScreen('Đặt mật khẩu','Chọn mật khẩu từ 12 ký tự trở lên để đăng nhập lần sau.',{password:true});
+      accountScreen('Đăng nhập StudyHub Pororo','Dùng tên đăng nhập và mật khẩu đã được cấp.',{login:true});
       return;
     }
     role = await pororoApi.rpc('pororo_account');
     const canEdit = role === 'admin' || role === 'editor';
     if (accountOnly) {
-      accountScreen('Tài khoản StudyHub Pororo',user.email+' · '+roleNames[role],{admin:canEdit,home:true});
+      accountScreen('Tài khoản StudyHub Pororo',displayName(user.email)+' · '+roleNames[role],{admin:canEdit,home:true,changePassword:true});
     } else if (!canEdit) {
       const message=role==='moderator'
         ? 'Quyền kiểm duyệt đã được ghi nhận. Khu vực cài đặt menu dành cho quản trị viên và biên tập viên.'
@@ -77,7 +73,7 @@
       account.hidden = true;
       workspace.hidden = false;
       byId('logout').hidden = false;
-      byId('role-caption').textContent = roleNames[role]+' · '+user.email;
+      byId('role-caption').textContent = roleNames[role]+' · '+displayName(user.email);
       document.querySelector('[data-section="members"]').hidden = role !== 'admin';
       byId('publish-menu').hidden = role !== 'admin';
       showSection('menu');
@@ -188,7 +184,7 @@
       const members = await pororoApi.rpc('pororo_members',{lookup});
       target.innerHTML = members.length ? members.map((member)=>`
         <form class="member-row" data-user="${escape(member.user_id)}">
-          <span>${escape(member.email || member.user_id)}${member.user_id===user.id?' · Bạn':''}</span>
+          <span>${escape(displayName(member.email) || member.user_id)}${member.user_id===user.id?' · Bạn':''}</span>
           <label>Vai trò<select name="role" data-current="${escape(member.role)}" ${member.user_id===user.id?'disabled':''}>${Object.entries(roleNames).map(([key,label])=>`<option value="${key}" ${member.role===key?'selected':''}>${label}</option>`).join('')}</select></label>
           <button class="secondary" disabled>Lưu quyền</button>
         </form>`).join('') : '<p class="admin-muted">Không tìm thấy tài khoản.</p>';
@@ -210,8 +206,10 @@
   signin.addEventListener('submit',(event)=>{
     event.preventDefault();
     authAction(signin,async (input)=>{
-      const {data,error} = await client.auth.signInWithPassword({email:input.get('email').trim(),password:input.get('password')});
-      if (error) return notice('Không đăng nhập được. Hãy kiểm tra email, mật khẩu và trạng thái xác nhận tài khoản.','error');
+      const username = input.get('username').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return notice('Tên đăng nhập cần từ 3 đến 32 ký tự, gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.','error');
+      const {data,error} = await client.auth.signInWithPassword({email:username+authSuffix,password:input.get('password')});
+      if (error) return notice('Không đăng nhập được. Hãy kiểm tra tên đăng nhập và mật khẩu.','error');
       signin.reset();
       await openSession(data.session);
     });
@@ -221,24 +219,16 @@
     authAction(reset,async (input)=>{
       if (input.get('password') !== input.get('confirm')) return notice('Hai ô mật khẩu chưa trùng nhau.','error');
       const {error} = await client.auth.updateUser({password:input.get('password')});
-      if (error) return notice('Không đặt được mật khẩu. Hãy yêu cầu liên kết mới nếu liên kết hiện tại đã hết hạn.','error');
+      if (error) return notice('Không đổi được mật khẩu. Nếu phiên đăng nhập đã lâu, hãy đăng xuất rồi đăng nhập lại.','error');
       reset.reset();
       notice('Đã đặt mật khẩu.','success');
       const {data} = await client.auth.getSession();
       await openSession(data.session);
     });
   });
-  byId('recover').addEventListener('click',async ()=>{
-    const email = signin.elements.email;
-    if (!email.value.trim() || !email.checkValidity()) { email.focus(); return notice('Nhập email tài khoản để lấy lại mật khẩu.','error'); }
-    const button = byId('recover');
-    button.disabled = true;
-    try {
-      const {error} = await client.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:location.origin+'/dang-nhap'});
-      if (error) throw error;
-      notice('Nếu email có tài khoản, hãy kiểm tra thư đặt lại mật khẩu.','success');
-    } catch (error) { notice(errorMessage(error),'error'); }
-    finally { button.disabled = false; }
+  byId('change-password').addEventListener('click',()=>{
+    notice('');
+    accountScreen('Đổi mật khẩu','Chọn mật khẩu từ 12 ký tự trở lên để đăng nhập lần sau.',{password:true});
   });
   byId('logout').addEventListener('click',async ()=>{
     const {error} = await client.auth.signOut();
@@ -329,9 +319,8 @@
     try {
       client = await pororoApi.client();
       const {data,error} = await client.auth.getSession();
-      await openSession(data?.session, resetLink && !incoming.has('error'));
-      if (error || incoming.has('error') || (resetLink && !data?.session)) notice('Liên kết đăng nhập không còn hiệu lực. Hãy yêu cầu liên kết mới.','error');
-      if (location.hash.startsWith('#access_token=') || incoming.has('error')) history.replaceState(history.state,'',location.pathname + location.search);
+      if (error) throw error;
+      await openSession(data?.session);
     } catch (error) {
       accountScreen('Chưa kết nối được hệ thống','Tải lại trang để thử kết nối.',{home:true});
       notice(errorMessage(error),'error');

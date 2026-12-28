@@ -8,7 +8,7 @@ const pororoApi = (() => {
   function client() {
     if (!loadingClient) {
       loadingClient = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.94.1/+esm')
-        .then(({createClient}) => createClient(url, key, {auth:{storageKey}}))
+        .then(({createClient}) => createClient(url, key, {auth:{storageKey,detectSessionInUrl:false}}))
         .catch((error) => { loadingClient = undefined; throw error; });
     }
     return loadingClient;
