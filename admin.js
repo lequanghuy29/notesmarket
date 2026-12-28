@@ -129,7 +129,7 @@
 
   function renderHistory() {
     byId('menu-history').innerHTML = config.history.length
-      ? config.history.map((row)=>`<div><p><strong>${eventNames[row.kind]} · v${escape(row.revision)}</strong><small>${formatDate.format(new Date(row.created_at))} · ${escape(row.actor || 'Tài khoản cũ')}</small></p><button type="button" class="secondary" data-restore="${row.id}">Khôi phục</button></div>`).join('')
+      ? config.history.map((row)=>`<div><p><strong>${eventNames[row.kind]} · v${escape(row.revision)}</strong><small>${formatDate.format(new Date(row.created_at))} · ${escape(displayName(row.actor) || 'Tài khoản cũ')}</small></p><button type="button" class="secondary" data-restore="${row.id}">Khôi phục</button></div>`).join('')
       : '<p class="admin-muted">Chưa có lần chỉnh sửa nào.</p>';
   }
 
