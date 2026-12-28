@@ -27,6 +27,13 @@ body { background: radial-gradient(ellipse at 25% 0, #eae3ff 0, transparent 35re
 .topbar { position: relative; height: 74px; gap: 12px; }
 .topbar .search { width: min(54%, 630px); margin-inline: clamp(0px, 13vw, 245px) auto; border-radius: 24px; }
 .top-actions { display: flex; gap: 7px; align-items: center; }
+.topbar .search { min-width: 0; }
+.collection #saved-count { background: var(--soft-surface); color: var(--purple); padding: 1px 6px; border-radius: 6px; }
+.language-switch { display: inline-flex; flex: 0 0 auto; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.language-switch[hidden] { display: none; }
+.language-switch button { min-width: 30px; min-height: 28px; padding: 4px 6px; border-radius: 7px; color: var(--muted); font-size: 11px; font-weight: 800; background: transparent; }
+.language-switch button[aria-pressed="true"] { color: #fff; background: var(--purple); }
+.language-switch button:hover:not([aria-pressed="true"]) { color: var(--purple); background: var(--soft-surface); }
 .top-actions .icon-button { background: var(--soft-surface); color: var(--purple); min-width: 35px; min-height: 35px; }
 .primary { background: var(--primary-gradient); border-radius: 22px; }
 .primary:hover { background: linear-gradient(115deg, #4722bd, #7549db); }
@@ -263,4 +270,11 @@ select { color: var(--ink); background: var(--surface); border: 1px solid var(--
   .post-content img { width: 100%; max-height: 132px; }
   .quiz-question-layout { grid-template-columns: 1fr; }
   .chat-suggestions { margin-left: 0; }
+}
+
+@media (max-width: 520px) {
+  .topbar { height: 105px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 44px 40px; gap: 6px; align-content: center; z-index: 4; }
+  .top-actions { justify-self: end; }
+  .topbar .search { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 38px; }
+  .sidebar { top: 105px; }
 }

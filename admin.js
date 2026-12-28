@@ -10,6 +10,7 @@
   const marks = {home:'⌂', book:'▤', cart:'▣', chat:'▰', quiz:'✓', play:'▷', people:'♧', spark:'✦'};
   const eventNames = {draft:'Lưu nháp', publish:'Xuất bản', restore:'Khôi phục thành bản nháp'};
   const accountOnly = location.pathname.replace(/\/$/, '') === '/dang-nhap';
+  const accountText = (message) => accountOnly ? siteLanguage.text(message) : message;
   const authSuffix = '@accounts.studyhub-pororo.vercel.app';
   const displayName = (identifier) => identifier?.endsWith(authSuffix) ? identifier.slice(0,-authSuffix.length) : identifier;
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g,(letter)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[letter]);
@@ -23,9 +24,12 @@
   let draft = [];
   let menuBusy = false;
   let draggedId;
+  let currentScreen = ['Tài khoản StudyHub Pororo', 'Đang kiểm tra phiên đăng nhập…'];
+  let currentNotice = '';
 
   function notice(message, type = 'info') {
-    status.textContent = message;
+    currentNotice = message;
+    status.textContent = accountText(message);
     status.dataset.type = type;
     status.hidden = !message;
   }
@@ -42,16 +46,34 @@
   }
 
   function accountScreen(title, description, options = {}) {
+    currentScreen = [title, description, options];
     account.hidden = false;
     workspace.hidden = true;
-    byId('account-title').textContent = title;
-    byId('account-copy').textContent = description;
+    byId('account-title').textContent = accountText(title);
+    byId('account-copy').textContent = options.profile
+      ? displayName(user.email)+' · '+accountText(roleNames[role] || roleNames.member)
+      : accountText(description);
     signin.hidden = !options.login;
     reset.hidden = !options.password;
     byId('change-password').hidden = !options.changePassword;
     byId('admin-entry').hidden = !options.admin;
     byId('home-entry').hidden = !options.home;
     byId('logout').hidden = !user;
+  }
+
+  if (accountOnly) {
+    const switcher = byId('account-language');
+    switcher.hidden = false;
+    document.title = accountText('Tài khoản StudyHub Pororo');
+    siteLanguage.update();
+    accountScreen(...currentScreen);
+    switcher.addEventListener('click', (event) => {
+      if (!siteLanguage.set(event.target.closest('[data-language]')?.dataset.language)) return;
+      siteLanguage.update();
+      document.title = accountText('Tài khoản StudyHub Pororo');
+      accountScreen(...currentScreen);
+      notice(currentNotice, status.dataset.type);
+    });
   }
 
   async function openSession(session) {
@@ -63,7 +85,7 @@
     role = await pororoApi.rpc('pororo_account');
     const canEdit = role === 'admin' || role === 'editor';
     if (accountOnly) {
-      accountScreen('Tài khoản StudyHub Pororo',displayName(user.email)+' · '+roleNames[role],{admin:canEdit,home:true,changePassword:true});
+      accountScreen('Tài khoản StudyHub Pororo','',{profile:true,admin:canEdit,home:true,changePassword:true});
     } else if (!canEdit) {
       const message=role==='moderator'
         ? 'Quyền kiểm duyệt đã được ghi nhận. Khu vực cài đặt menu dành cho quản trị viên và biên tập viên.'

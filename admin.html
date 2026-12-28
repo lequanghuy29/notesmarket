@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/pages.css">
   <link rel="stylesheet" href="/admin.css">
+  <script defer src="/language.js"></script>
   <script defer src="/pororo-auth.js"></script>
   <script defer src="/admin.js"></script>
 </head>
@@ -16,8 +17,12 @@
   <header class="admin-top">
     <a class="admin-brand" href="/"><img src="/assets/pororo-logo.webp" alt="" width="37" height="38"><span>StudyHub Pororo</span></a>
     <div class="admin-top-actions">
-      <a class="secondary" href="/">Về trang học ↗</a>
-      <button id="logout" class="secondary" type="button" hidden>Đăng xuất</button>
+      <div id="account-language" class="language-switch" hidden role="group" aria-label="Ngôn ngữ" data-translate-aria="Ngôn ngữ">
+        <button type="button" data-language="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button>
+        <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
+      <a class="secondary" href="/" data-translate="Về trang học ↗">Về trang học ↗</a>
+      <button id="logout" class="secondary" type="button" hidden data-translate="Đăng xuất">Đăng xuất</button>
     </div>
   </header>
   <main class="admin-shell" id="admin-shell">
@@ -26,18 +31,18 @@
       <h1 id="account-title">Tài khoản StudyHub Pororo</h1>
       <p id="account-copy">Đang kiểm tra phiên đăng nhập…</p>
       <form id="signin" hidden>
-        <label>Tên đăng nhập <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
-        <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="primary" type="submit">Đăng nhập</button>
+        <label><span data-translate="Tên đăng nhập">Tên đăng nhập</span> <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
+        <label><span data-translate="Mật khẩu">Mật khẩu</span> <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary" type="submit" data-translate="Đăng nhập">Đăng nhập</button>
       </form>
       <form id="set-password" hidden>
-        <label>Mật khẩu mới <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
-        <label>Nhập lại mật khẩu <input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label>
-        <button class="primary" type="submit">Đặt mật khẩu</button>
+        <label><span data-translate="Mật khẩu mới">Mật khẩu mới</span> <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+        <label><span data-translate="Nhập lại mật khẩu">Nhập lại mật khẩu</span> <input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+        <button class="primary" type="submit" data-translate="Đặt mật khẩu">Đặt mật khẩu</button>
       </form>
-      <a id="admin-entry" class="primary" href="/admin" hidden>Mở trang quản trị →</a>
-      <button id="change-password" type="button" class="secondary" hidden>Đổi mật khẩu</button>
-      <a id="home-entry" class="secondary" href="/" hidden>Về trang học →</a>
+      <a id="admin-entry" class="primary" href="/admin" hidden data-translate="Mở trang quản trị →">Mở trang quản trị →</a>
+      <button id="change-password" type="button" class="secondary" hidden data-translate="Đổi mật khẩu">Đổi mật khẩu</button>
+      <a id="home-entry" class="secondary" href="/" hidden data-translate="Về trang học →">Về trang học →</a>
     </section>
     <section id="workspace" hidden>
       <header class="admin-intro">
