@@ -4,6 +4,8 @@ const pororoApi = (() => {
   const storageKey = 'pororo-auth-v1';
   const menuUpdateKey = 'pororo-menu-published';
   const catalogUpdateKey = 'pororo-catalog-published';
+  const learningUpdateKey = 'pororo-learning-published';
+  const boardUpdateKey = 'pororo-board-published';
   const resourceBucket = 'pororo-resources';
   let loadingClient;
 
@@ -59,8 +61,10 @@ const pororoApi = (() => {
   }
 
   return {
-    client, rpc, hasSession, resourceFile, saveBlob, resourceBucket, storageKey, menuUpdateKey, catalogUpdateKey,
+    client, rpc, hasSession, resourceFile, saveBlob, resourceBucket, storageKey, menuUpdateKey, catalogUpdateKey, learningUpdateKey, boardUpdateKey,
     publicMenu:()=>readPublic('pororo_public_menu'), publicCatalog:()=>readPublic('pororo_public_catalog'),
-    announceMenu:()=>announce(menuUpdateKey), announceCatalog:()=>announce(catalogUpdateKey)
+    publicLearning:()=>readPublic('pororo_public_learning'), publicBoard:()=>readPublic('pororo_public_board'),
+    announceMenu:()=>announce(menuUpdateKey), announceCatalog:()=>announce(catalogUpdateKey),
+    announceLearning:()=>announce(learningUpdateKey), announceBoard:()=>announce(boardUpdateKey)
   };
 })();

@@ -50,7 +50,7 @@ const marketSamples = [
 ].map(([id,title,subject,art,seller,price]) => ({id,title,subject,art,seller,price,desc:'Tài liệu mẫu · '+subject,body:'Liên hệ người đăng trong phần trò chuyện để thử luồng nhắn tin.'}));
 let publicCatalog;
 const libraryDocuments = () => publicCatalog?.resources ?? [...librarySamples,...docs.filter((item)=>!item.price)];
-const allDocuments = () => [...libraryDocuments(),...docs.filter((item)=>item.price),...marketSamples,...read('nm-listings')];
+const allDocuments = () => [...libraryDocuments(),...boardListings()];
 const documentGroup = (item) => item.subject === 'Tiếng Anh' ? 'Ngoại ngữ' : subjects.includes(item.subject) ? item.subject : 'Khác';
 
 const starterPosts = [
@@ -108,13 +108,13 @@ function libraryPage() {
   );
 }
 function marketPage() {
-  const items = [...read('nm-listings'),...marketSamples,...docs.filter((item) => item.price)];
+  const items = boardListings();
   const filtered = items.filter((item) => pageState.market==='Tất cả' || documentGroup(item)===pageState.market);
   if (pageState.sort !== 'default') filtered.sort((a,b) => pageState.sort==='low' ? a.price-b.price : b.price-a.price);
   return split(banner('Mua bán tài liệu','Khám phá tài liệu học tập và trao đổi với người đăng.', pageBanners.market,
       badgeRow([['book','Nhiều chủ đề'],['chat','Trao đổi trực tiếp']])+featureButton('Đăng bán tài liệu +','sell'))+
-    `<div class="page-toolbar">${chips(subjects,pageState.market,'catalog')}<select id="market-sort" aria-label="${t('Sắp xếp tài liệu')}"><option value="default">${t('Đề xuất')}</option><option value="low" ${pageState.sort==='low'?'selected':''}>${t('Giá thấp đến cao')}</option><option value="high" ${pageState.sort==='high'?'selected':''}>${t('Giá cao đến thấp')}</option></select></div>${catalogCards(filtered,true)}`,
-    sideCard('Trò chuyện','',`<div class="side-label">${t('Tin nhắn · Bản mẫu')}</div><div class="inbox-list">${miniConversations.map(([name,text],index)=>`<button data-inbox="${index}">${avatar(name)}<span><strong>${name}</strong><small>${t(text)}</small></span></button>`).join('')}</div><img class="inbox-art" src="${image('chat-art')}" alt="" loading="lazy">${statusText('Chọn người bán để thử gửi tin nhắn trên trình duyệt này.')}`,'inbox-panel'));
+    `<div class="page-toolbar">${chips(subjects,pageState.market,'catalog')}${publicBoard?boardSubmissionButton():''}<select id="market-sort" aria-label="${t('Sắp xếp tài liệu')}"><option value="default">${t('Đề xuất')}</option><option value="low" ${pageState.sort==='low'?'selected':''}>${t('Giá thấp đến cao')}</option><option value="high" ${pageState.sort==='high'?'selected':''}>${t('Giá cao đến thấp')}</option></select></div>${catalogCards(filtered,true)}`,
+    sideCard('Trò chuyện','',`<div class="side-label">${t(sellerInbox.length?'Tin nhắn':'Tin nhắn · Bản mẫu')}</div><div class="inbox-list">${marketInbox() || miniConversations.map(([name,text],index)=>`<button data-inbox="${index}">${avatar(name)}<span><strong>${name}</strong><small>${t(text)}</small></span></button>`).join('')}</div><img class="inbox-art" src="${image('chat-art')}" alt="" loading="lazy">${statusText('Chọn người bán để thử gửi tin nhắn trên trình duyệt này.')}`,'inbox-panel'));
 }
 const localPosts = () => read('nm-posts');
 function allPosts(community) {
@@ -122,6 +122,7 @@ function allPosts(community) {
   const old = questions.filter((question) => question.id.startsWith('local-')).map((question) => ({
     id:question.id,name:'Bạn',category:'Hỏi đáp',title:question.title,body:question.answer,tags:['Hỏi đáp']
   }));
+  if (publicBoard) return [...mine,...old,...boardPosts(community)];
   const order = community ? [3,4,5,6,0,1,2] : [0,1,2,4,5,3];
   return [...mine,...old,...order.map((index) => starterPosts[index])];
 }
@@ -136,21 +137,21 @@ function discussionPage(community) {
     : banner('Hỏi đáp cùng cộng đồng','Đặt câu hỏi, chia sẻ tài liệu và trao đổi kiến thức.', pageBanners.qa,
       `<div class="actions">${featureButton('Đặt câu hỏi ngay →','ask-post')}${featureButton('Chia sẻ một tài liệu','share-post','secondary')}</div>`);
   const feed = `<div class="page-toolbar">${chips(community?postFilters:postFilters.slice(0,-1),pageState[key],'post-filter')}
-    ${community?featureButton('Đăng bài mới +','new-post'):`<select id="discussion-sort" aria-label="${t('Sắp xếp thảo luận')}"><option value="recent">${t('Mới nhất')}</option><option value="discussed" ${pageState[key+'Sort']==='discussed'?'selected':''}>${t('Nhiều trả lời')}</option></select>`}</div>
+    ${publicBoard?boardSubmissionButton():''}${community?featureButton('Đăng bài mới +','new-post'):`<select id="discussion-sort" aria-label="${t('Sắp xếp thảo luận')}"><option value="recent">${t('Mới nhất')}</option><option value="discussed" ${pageState[key+'Sort']==='discussed'?'selected':''}>${t('Nhiều trả lời')}</option></select>`}</div>
     <div class="post-feed">${selection.length?selection.map((post) => postCard(post,community)).join(''):`<div class="panel empty">${t('Chưa có bài trong chủ đề này.')}</div>`}</div>`;
-  const topics = sideCard('Chủ đề đang thảo luận','',`<ol class="topic-list">${starterPosts.slice(0,5).map((post)=>`<li><button data-post="${post.id}">${esc(postTitle(post))}</button></li>`).join('')}</ol>`);
+  const topics = sideCard('Chủ đề đang thảo luận','',`<ol class="topic-list">${(publicBoard?items:starterPosts).slice(0,5).map((post)=>`<li><button data-post="${post.id}">${esc(postTitle(post))}</button></li>`).join('')}</ol>`);
   const prompt = community ? sideCard('Tham gia cộng đồng','chat-art',statusText('Chia sẻ câu hỏi hoặc mẹo học của bạn.')+featureButton('Đăng bài ngay →','new-post'),'side-purple') :
     sideCard('Trợ lý học tập','ai-art',statusText('Thử các gợi ý học tập có sẵn trong Pororo.')+`<a class="primary" href="${paths.ai}">${t('Mở Hỏi AI →')}</a>`,'side-purple');
   return community ? lead+split(feed,topics+prompt) : split(lead+feed,topics+prompt);
 }
 const sellerName = (name) => name==='Bạn' ? t(name) : name;
-const postTitle = (post) => starterPosts.includes(post) ? t(post.title) : post.title;
-const postBody = (post) => starterPosts.includes(post) || post.id.startsWith('local-') ? t(post.body) : post.body;
+const postTitle = (post) => post.board ? boardText(post.board.content,'title') : starterPosts.includes(post) ? t(post.title) : post.title;
+const postBody = (post) => post.board ? boardText(post.board.content,'body') : starterPosts.includes(post) || post.id.startsWith('local-') ? t(post.body) : post.body;
 function postCard(post, community) {
   const likes=read('nm-likes');
-  const replies=read('nm-replies-'+post.id).length;
+  const replies=read('nm-replies-'+post.id).length+boardReplies(post.id).length;
   return `<article class="panel post-card">${avatar(post.name)}<div class="post-main">
-    <div class="post-author"><strong>${esc(sellerName(post.name))}</strong><span>${esc(t(post.category))}</span></div>
+    <div class="post-author"><strong>${esc(sellerName(post.name))}</strong><span>${esc(t(post.category))}${post.board?.pinned?' · '+t('Đã ghim'):''}${post.board?.answered?' · '+t('Đã giải đáp'):''}</span></div>
     <div class="post-content">${post.art?`<img src="${image(post.art)}" alt="" loading="lazy">`:''}<div><h3>${esc(postTitle(post))}</h3><p>${esc(postBody(post))}</p><div class="post-tags">${post.tags.map((tag)=>`<span>${esc(t(tag))}</span>`).join('')}</div></div></div>
     <div class="post-actions"><button class="plain-button" data-like="${post.id}" aria-pressed="${likes.includes(post.id)}">${likes.includes(post.id)?'♥':'♡'} ${t('Thích')}</button><button class="plain-button" data-post="${post.id}">${icon('chat')} ${t(replies===1 && siteLanguage.get()==='en'?'{count} phản hồi':'{count} trả lời',{count:replies})}</button>
       ${post.document?`<button class="subtle" data-doc="${post.document}">${t('Xem tài liệu')}</button>`:`<button class="subtle" data-post="${post.id}">${t(community?'Xem chi tiết':'Trả lời')} →</button>`}</div>
@@ -201,15 +202,17 @@ const readingQuiz = [
 ];
 const practice = {subject:'IELTS', skill:'Reading', level:'Trung bình', minutes:15, questions:[], answers:[], index:0, remaining:0, expires:0, phase:'ready', timer:null};
 function quizPage() {
+  const inProgress=['running','paused','grading','grade-error'].includes(practice.phase);
+  const managed=Boolean(learningContent);
   return banner('Thi thử với AI','Luyện đề mẫu, xem điểm và lời giải sau mỗi lượt làm bài.', pageBanners.quiz,
     badgeRow([['quiz','Đề luyện theo chủ đề'],['play','Có hẹn giờ'],['book','Lời giải chi tiết']]))+
     `<div class="quiz-layout">
-      <section class="panel quiz-settings"><h2>${t('Tùy chỉnh bài thi')}</h2>
+      <section class="panel quiz-settings"><fieldset ${inProgress?'disabled':''}><h2>${t('Tùy chỉnh bài thi')}</h2>
       <h3>${t('Chọn môn học')}</h3>${chips(['IELTS','Toán học','Tổng hợp'],practice.subject,'quiz-subject')}
-      ${practice.subject==='IELTS'?`<h3>${t('Kỹ năng')}</h3><span class="chip chosen">Reading</span>`:''}
+      ${!managed && practice.subject==='IELTS'?`<h3>${t('Kỹ năng')}</h3><span class="chip chosen">Reading</span>`:''}
       <h3>${t('Chọn độ khó')}</h3>${chips(['Cơ bản','Trung bình','Nâng cao'],practice.level,'quiz-level')}
-      <label for="quiz-minutes">${t('Thời gian làm bài')}</label><select id="quiz-minutes">${[5,15,30,45,60].map((m)=>`<option value="${m}" ${m===practice.minutes?'selected':''}>${t('{count} phút',{count:m})}</option>`).join('')}</select>
-      ${featureButton('▶ Bắt đầu làm bài','start-test')}</section>
+      ${managed?examSettings():`<label for="quiz-minutes">${t('Thời gian làm bài')}</label><select id="quiz-minutes">${[5,15,30,45,60].map((m)=>`<option value="${m}" ${m===practice.minutes?'selected':''}>${t('{count} phút',{count:m})}</option>`).join('')}</select>`}
+      ${!managed || selectedExam()?featureButton('▶ Bắt đầu làm bài','start-test'):''}</fieldset></section>
       <section class="panel quiz-work" id="quiz-work">${quizWorkspace()}</section></div>
     <div class="quiz-footer">${sideCard('Kết quả gần đây','',recentQuizResults())}
       ${sideCard('Học cùng Pororo','ai-art',statusText('Thử hỏi về cách ôn thi hoặc tìm tài liệu phù hợp.')+`<a class="subtle" href="${paths.ai}">${t('Mở Hỏi AI →')}</a>`,'side-purple')}</div>`;
@@ -219,18 +222,28 @@ function recentQuizResults() {
   return history.length ? `<ul class="recent-results">${history.slice(0,5).map((item)=>`<li><span>${esc(t(item.subject))} · ${esc(t(item.level))}</span><strong>${t('{score}/{total} câu đúng',item)}</strong></li>`).join('')}</ul>` : statusText('Kết quả bài làm sẽ xuất hiện ở đây.');
 }
 function quizWorkspace() {
+  if (practice.phase==='grading') return statusText('Đang chấm bài…');
+  if (practice.phase==='grade-error') return statusText('Chưa chấm được bài. Câu trả lời của bạn vẫn còn.')+
+    featureButton('Thử chấm lại','retry-grade');
   if (practice.phase==='done') {
-    const score=practice.questions.filter((question,index)=>question.correct===practice.answers[index]).length;
-    return `<h2>${t('Kết quả thi thử')}</h2><p class="score">${t('{score}/{total} câu đúng',{score,total:practice.questions.length})}</p><ol class="quiz-review">${practice.questions.map((q,index)=>`<li><strong>${esc(t(q.prompt))}</strong><p>${t(practice.answers[index]===q.correct?'✓ Đúng':practice.answers[index]===undefined?'Chưa trả lời':'Trả lời sai')} · ${esc(t(q.options[q.correct]))}</p><p>${esc(t(q.why))}</p></li>`).join('')}</ol>`;
+    return `<h2>${t('Kết quả thi thử')}</h2><p class="score">${t('{score}/{total} câu đúng',{score:practice.score,total:practice.questions.length})}</p>
+      <ol class="quiz-review">${practice.questions.map((q,index)=>{
+        const review=practice.review[index];
+        return `<li><strong>${esc(localized(q.prompt))}</strong><p>${t(practice.answers[index]===review.correct?'✓ Đúng':practice.answers[index]===undefined?'Chưa trả lời':'Trả lời sai')} · ${esc(localized(q.options[review.correct]))}</p><p>${esc(localized(review.why))}</p></li>`;
+      }).join('')}</ol>`;
   }
   const active=practice.phase!=='ready';
-  const showReading=active?practice.runSubject==='IELTS':practice.subject==='IELTS';
-  const item=active?practice.questions[practice.index]:showReading?readingQuiz[0]:practiceBank(practice.subject,practice.level)[0];
+  const exam=active?practice.runExam:selectedExam();
+  const questions=active?practice.questions:exam?.content.items ?? (learningContent?[]:practiceBank(practice.subject,practice.level));
+  if (!questions.length) return statusText('Chưa có đề thi phù hợp.');
+  const index=active?practice.index:0;
+  const item=questions[index];
+  const passage=exam?localized(exam.content.passage):((active?practice.runSubject:practice.subject)==='IELTS'?readingText:'');
   return `<div class="quiz-status"><span class="tag">${t(active?'Đang làm bài':'Xem trước đề')}</span>${active?`<span id="quiz-clock">${clockText()}</span>${featureButton(practice.phase==='paused'?'Tiếp tục':'Tạm dừng','pause-test','secondary')}`:''}</div>
-  <div class="quiz-question-layout ${showReading?'':'single-question'}">${showReading?`<div class="quiz-passage"><h3>Part 1 · Reading</h3><h4>The Importance of Green Energy</h4><p>${readingText}</p></div>`:''}
-    <div class="quiz-question"><small>${t('Câu {number} / {total}',{number:practice.index+1,total:active?practice.questions.length:practiceBank(practice.subject,practice.level).length})}</small><h3>${esc(t(item.prompt))}</h3>
-    ${item.options.map((option,index)=>`<label><input type="radio" name="quiz-choice" value="${index}" ${practice.answers[practice.index]===index?'checked':''} ${practice.phase==='running'?'':'disabled'}> ${esc(t(option))}</label>`).join('')}</div></div>
-  ${active?`<div class="quiz-nav"><button class="secondary" data-feature="previous-question" ${practice.index===0||practice.phase!=='running'?'disabled':''}>${t('← Câu trước')}</button><button class="primary" data-feature="next-question" ${practice.phase!=='running'?'disabled':''}>${t(practice.index===practice.questions.length-1?'Nộp bài':'Câu tiếp theo →')}</button></div>`:''}`;
+  <div class="quiz-question-layout ${passage?'':'single-question'}">${passage?`<div class="quiz-passage"><h3>${t('Đoạn đọc')}</h3><p class="resource-reading">${esc(passage)}</p></div>`:''}
+    <div class="quiz-question"><small>${t('Câu {number} / {total}',{number:index+1,total:questions.length})}</small><h3>${esc(localized(item.prompt))}</h3>
+    ${item.options.map((option,answer)=>`<label><input type="radio" name="quiz-choice" value="${answer}" ${active && practice.answers[index]===answer?'checked':''} ${practice.phase==='running'?'':'disabled'}> ${esc(localized(option))}</label>`).join('')}</div></div>
+  ${active?`<div class="quiz-nav"><button class="secondary" data-feature="previous-question" ${index===0||practice.phase!=='running'?'disabled':''}>${t('← Câu trước')}</button><button class="primary" data-feature="next-question" ${practice.phase!=='running'?'disabled':''}>${t(index===questions.length-1?'Nộp bài':'Câu tiếp theo →')}</button></div>`:''}`;
 }
 function practiceBank(subject,level) {
   if (subject==='IELTS') {
@@ -255,18 +268,10 @@ function startClock() {
   practice.expires=Date.now()+practice.remaining*1000;
   practice.phase='running';
   practice.timer=setInterval(()=>{
-    if (Date.now()>=practice.expires) {finishPractice();return;}
+    if (Date.now()>=practice.expires) {gradePractice();return;}
     const clock=$('quiz-clock'); if (clock) clock.textContent=clockText();
   },250);
 }
-function finishPractice() {
-  clearInterval(practice.timer);
-  practice.phase='done';
-  const result={subject:practice.runSubject,level:practice.runLevel,total:practice.questions.length,score:practice.questions.filter((q,i)=>q.correct===practice.answers[i]).length};
-  write('nm-quiz-results',[result,...read('nm-quiz-results')].slice(0,10));
-  if (route()==='quiz') render();
-}
-
 const aiPrompts = [
   ['Giải thích ngữ pháp IELTS','Khi viết IELTS, dùng hiện tại đơn để diễn đạt nhận định chung. Ví dụ: “Public transport reduces traffic.” Nếu muốn nhấn mạnh quá trình đang diễn ra, dùng hiện tại tiếp diễn.'],
   ['Tạo đề Reading IELTS','Bạn có thể bắt đầu với đề Reading mẫu chủ đề năng lượng tái tạo.'],
@@ -281,12 +286,15 @@ const sampleAnswers = [
   {tokens:['dao ham','ham so','derivative','function'], answer:'Với f(x) = x² − 4x + 3, đạo hàm là f′(x) = 2x − 4.'}
 ];
 function assistantPage() {
+  if (learningContent && !liveAssistant()) return banner('Hỏi AI','Trợ lý học tập đang tạm ẩn.',pageBanners.ai);
   const savedChat=read('nm-assistant-chat');
-  const suggestions=aiPrompts.map(([title],i)=>`<button class="chip" data-ai-prompt="${i}">${t(title)} →</button>`).join('');
+  const config=liveAssistant();
+  const prompts=config?config.suggestions.map((entry)=>[localized(entry.prompt)]):aiPrompts;
+  const suggestions=prompts.map(([title],i)=>`<button class="chip" data-ai-prompt="${i}">${t(title)} →</button>`).join('');
   const chat=`<section class="panel assistant-room"><div class="chat-stream" aria-live="polite" id="ai-stream">
-    <div class="chat-turn"><img src="${image('ai-art')}" alt=""><div><strong>${t('Xin chào! Mình là Pororo.')}</strong><p>${t('Hãy chọn một gợi ý hoặc nhập câu hỏi để thử trợ lý học tập.')}</p><small>${t('Bản demo dùng câu trả lời mẫu.')}</small></div></div>
+    <div class="chat-turn"><img src="${image('ai-art')}" alt=""><div><strong>${esc(config?localized(config.greeting):t('Xin chào! Mình là Pororo.'))}</strong><p>${esc(config?localized(config.intro):t('Hãy chọn một gợi ý hoặc nhập câu hỏi để thử trợ lý học tập.'))}</p><small>${t('Bản demo dùng câu trả lời mẫu.')}</small></div></div>
     <div class="chat-suggestions"><h3>${icon('spark')} ${t('Gợi ý câu hỏi nhanh')}</h3><div class="chips">${suggestions}</div></div>
-    ${savedChat.map((entry)=>`<div class="chat-turn is-user"><div>${esc(entry.suggested?t(entry.question):entry.question)}</div></div><div class="chat-turn"><img src="${image('ai-art')}" alt=""><div>${esc(t(entry.answer))}${entry.link?`<p><a class="text-link" href="${paths[entry.link]}">${t(entry.link==='quiz'?'Mở đề thi thử →':'Mở kho tài liệu →')}</a></p>`:''}</div></div>`).join('')}
+    ${savedChat.map((entry)=>`<div class="chat-turn is-user"><div>${esc(entry.suggested?localized(entry.question):entry.question)}</div></div><div class="chat-turn"><img src="${image('ai-art')}" alt=""><div>${esc(localized(entry.answer))}${entry.resource && libraryDocuments().some((doc)=>doc.id===entry.resource)?`<p><button class="subtle" data-doc="${esc(entry.resource)}">${t('Xem tài liệu')}</button></p>`:''}${entry.link?`<p><a class="text-link" href="${paths[entry.link]}">${t(entry.link==='quiz'?'Mở đề thi thử →':'Mở kho tài liệu →')}</a></p>`:''}</div></div>`).join('')}
     </div><form id="ai-form" class="chat-form"><input name="message" placeholder="${t('Nhập câu hỏi của bạn tại đây…')}" aria-label="${t('Câu hỏi cho Pororo')}" required maxlength="600"><button class="primary" aria-label="${t('Gửi câu hỏi')}">${icon('send')}</button></form></section>`;
   return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với Pororo.', pageBanners.ai,
       badgeRow([['spark','Giải thích kiến thức'],['book','Gợi ý học tập'],['quiz','Đề thi thử']]))+chat,
@@ -294,18 +302,26 @@ function assistantPage() {
     sideCard('Trợ lý học tập','ai-art',statusText('Thử lại với một cuộc trò chuyện mới.')+featureButton('Xóa cuộc trò chuyện mẫu','clear-chat','secondary'),'side-purple'));
 }
 function sendAssistant(question, index) {
-  const matched=index===undefined ? aiPrompts.findIndex(([prompt])=>[prompt,t(prompt,{},'en')].some((label)=>normalize(question)===normalize(label))) : index;
-  const fallback=sampleAnswers.find(({tokens})=>tokens.some((token)=>normalize(question).includes(token)));
-  const answer=aiPrompts[matched]?.[1] || fallback?.answer || 'Mình có các gợi ý mẫu về IELTS, công thức Toán và phương pháp học. Bạn có thể chọn một câu hỏi nhanh hoặc tìm tài liệu theo chủ đề.';
-  const link=matched===1?'quiz':matched===2?'library':null;
-  write('nm-assistant-chat',[...read('nm-assistant-chat'),{question,answer,link,suggested:index!==undefined}].slice(-20));
+  const config=liveAssistant();
+  let entry;
+  if (config) {
+    const match=index===undefined?config.suggestions.find((item)=>Object.values(item.prompt).some((label)=>normalize(label)===normalize(question))):config.suggestions[index];
+    entry={question:index!==undefined && match?match.prompt:question,answer:match?.answer ?? config.fallback,
+      resource:match?.resource,link:match?.destination,suggested:index!==undefined && Boolean(match)};
+  } else {
+    const matched=index===undefined ? aiPrompts.findIndex(([prompt])=>[prompt,t(prompt,{},'en')].some((label)=>normalize(question)===normalize(label))) : index;
+    const fallback=sampleAnswers.find(({tokens})=>tokens.some((token)=>normalize(question).includes(token)));
+    const answer=aiPrompts[matched]?.[1] || fallback?.answer || 'Mình có các gợi ý mẫu về IELTS, công thức Toán và phương pháp học. Bạn có thể chọn một câu hỏi nhanh hoặc tìm tài liệu theo chủ đề.';
+    entry={question,answer,link:matched===1?'quiz':matched===2?'library':null,suggested:index!==undefined};
+  }
+  write('nm-assistant-chat',[...read('nm-assistant-chat'),entry].slice(-20));
   render();
   const stream=$('ai-stream');
   stream.scrollTop=stream.scrollHeight;
   $('ai-form').elements.message.focus();
 }
 
-const richPages = {library:libraryPage,market:marketPage,qa:()=>discussionPage(false),community:()=>discussionPage(true),courses:coursePage,quiz:quizPage,ai:assistantPage};
+const richPages = {library:libraryPage,market:marketPage,qa:()=>discussionPage(false),community:()=>discussionPage(true),courses:learningCoursePage,quiz:quizPage,ai:assistantPage};
 function restorePagePreferences() {
   const dark=read('nm-theme').includes('dark');
   document.documentElement.classList.toggle('dark',dark);
@@ -315,9 +331,11 @@ function openPost(id) {
   const post=allPosts(true).find((item)=>item.id===id);
   if (!post) return;
   const replies=read('nm-replies-'+id);
+  const shared=boardReplies(id);
   dialog(postTitle(post),`<p><strong>${esc(sellerName(post.name))}</strong> · ${esc(t(post.category))}</p><p>${esc(postBody(post))}</p>
     ${post.document?`<button class="subtle" data-doc="${post.document}">${t('Xem tài liệu mẫu')}</button>`:''}
-    <h3>${t('Trả lời ({count})',{count:replies.length})}</h3>${replies.map((reply)=>`<p class="reply-box">${esc(reply)}</p>`).join('')}
+    <h3>${t('Trả lời ({count})',{count:replies.length+shared.length})}</h3>${replies.map((reply)=>`<p class="reply-box">${esc(reply)}</p>`).join('')}
+    ${shared.map((reply)=>`<div class="reply-box"><strong>${esc(reply.name)}</strong><p>${esc(boardText(reply.content,'body'))}</p>${reportButton(reply)}</div>`).join('')}${reportButton(post.board)}
     <form class="dialog-copy" id="reply-form" data-id="${id}"><label>${t('Thêm trả lời')}<textarea name="body" required maxlength="1000"></textarea></label><button class="primary">${t('Lưu trả lời')}</button></form>`);
 }
 function openMessage(name, intro) {
@@ -332,10 +350,11 @@ function openFeature(action) {
     case 'notifications': dialog(t('Thông báo'),`<p>${t('Bạn chưa có thông báo mới.')}</p>`); break;
     case 'upgrade': dialog(t('Nâng cấp tài khoản'),`<p>${t('Các quyền lợi dự kiến gồm kho tài liệu mở rộng, đề luyện nâng cao và trợ lý học tập. Bản demo chưa nhận thanh toán.')}</p>`); break;
     case 'grid': case 'list': pageState.list=action==='list'; render(); break;
-    case 'sell': dialog(t('Đăng bán tài liệu'),`<form id="listing-form" class="dialog-copy"><label>${t('Tên tài liệu')}<input name="title" required maxlength="90"></label><label>${t('Danh mục')}<select name="subject">${subjects.slice(1).map((subject)=>`<option value="${esc(subject)}">${esc(t(subject))}</option>`).join('')}</select></label><label>${t('Giá (₫)')}<input name="price" type="number" min="1000" max="100000000" required></label><label>${t('Mô tả')}<textarea name="body" required maxlength="500"></textarea></label><button class="primary">${t('Lưu tin đăng mẫu')}</button></form>`); break;
+    case 'sell': if(publicBoard && !requireBoardSignIn())break; dialog(t('Đăng bán tài liệu'),`<form id="listing-form" class="dialog-copy"><label>${t('Tên tài liệu')}<input name="title" required maxlength="90"></label><label>${t('Danh mục')}<select name="subject">${subjects.slice(1).map((subject)=>`<option value="${esc(subject)}">${esc(t(subject))}</option>`).join('')}</select></label><label>${t('Giá (₫)')}<input name="price" type="number" min="1000" max="100000000" required></label><label>${t('Mô tả')}<textarea name="body" required maxlength="500"></textarea></label><button class="primary">${t(publicBoard?'Gửi duyệt':'Lưu tin đăng mẫu')}</button></form>`); break;
     case 'new-post': case 'ask-post': case 'share-post':
+      if(publicBoard && !requireBoardSignIn())break;
       dialog(t(action==='ask-post'?'Đặt câu hỏi':action==='share-post'?'Chia sẻ một tài liệu':'Đăng bài mới'),`
-      <form id="new-post-form" class="dialog-copy"><label>${t('Tiêu đề')}<input name="title" required maxlength="140"></label><label>${t('Chủ đề')}<select name="category">${postFilters.slice(1).map((type)=>`<option value="${esc(type)}" ${action==='share-post'&&type==='Chia sẻ tài liệu'?'selected':''}>${esc(t(type))}</option>`).join('')}</select></label><label>${t('Nội dung')}<textarea name="body" required maxlength="1600"></textarea></label><button class="primary">${t('Lưu bài đăng')}</button></form>`);
+      <form id="new-post-form" class="dialog-copy"><label>${t('Tiêu đề')}<input name="title" required maxlength="140"></label><label>${t('Chủ đề')}<select name="category">${postFilters.slice(1).map((type)=>`<option value="${esc(type)}" ${action==='share-post'&&type==='Chia sẻ tài liệu'?'selected':''}>${esc(t(type))}</option>`).join('')}</select></label><label>${t('Nội dung')}<textarea name="body" required maxlength="1600"></textarea></label><button class="primary">${t(publicBoard?'Gửi duyệt':'Lưu bài đăng')}</button></form>`);
       break;
     case 'toggle-lessons': pageState.allLessons=!pageState.allLessons; render(); break;
     case 'resume-lesson': {
@@ -355,19 +374,15 @@ function openFeature(action) {
       if ($('dialog').open) $('dialog').close();
       render(); toast('Đã lưu tiến độ bài học'); break;
     }
-    case 'start-test':
-      practice.questions=practiceBank(practice.subject,practice.level);
-      practice.runSubject=practice.subject;
-      practice.runLevel=practice.level;
-      practice.answers=[]; practice.index=0; practice.remaining=practice.minutes*60;
-      startClock(); updateQuiz(); break;
+    case 'start-test': beginPractice();break;
+    case 'retry-grade': gradePractice();break;
     case 'pause-test':
       if (practice.phase==='paused') startClock();
       else {practice.remaining=Math.max(0,Math.ceil((practice.expires-Date.now())/1000)); clearInterval(practice.timer); practice.phase='paused';}
       updateQuiz(); break;
     case 'previous-question': practice.index--; updateQuiz(); break;
     case 'next-question':
-      if (practice.index===practice.questions.length-1) finishPractice(); else {practice.index++;updateQuiz();}
+      if (practice.index===practice.questions.length-1) gradePractice(); else {practice.index++;updateQuiz();}
       break;
     case 'clear-chat': dialog(t('Xóa cuộc trò chuyện mẫu'),`<p>${t('Lịch sử hỏi đáp trong trình duyệt này sẽ được xóa.')}</p>`+featureButton('Xóa lịch sử','confirm-clear-chat')); break;
     case 'confirm-clear-chat': write('nm-assistant-chat',[]); $('dialog').close(); render(); break;
@@ -388,7 +403,8 @@ document.addEventListener('click',(event)=>{
   }
   if (d.message) {
     const item=allDocuments().find((entry)=>entry.id===d.message);
-    if (item) openMessage(item.seller || 'StudyHub Pororo',t('Tài liệu quan tâm: {title}',{title:documentTitle(item)}));
+    if (item?.board?.live) showSellerThread(item.id);
+    else if (item) openMessage(item.seller || 'StudyHub Pororo',t('Tài liệu quan tâm: {title}',{title:documentTitle(item)}));
   }
   if (d.inbox!==undefined) {
     const [name,intro]=miniConversations[Number(d.inbox)];
@@ -398,12 +414,18 @@ document.addEventListener('click',(event)=>{
   if (d.courseTab) {pageState.courseTab=d.courseTab;render();}
   if (d.quizSubject) {practice.subject=d.quizSubject;render();}
   if (d.quizLevel) {practice.level=d.quizLevel;render();}
-  if (d.aiPrompt!==undefined) sendAssistant(aiPrompts[Number(d.aiPrompt)][0],Number(d.aiPrompt));
+  if (d.aiPrompt!==undefined) {
+    const index=Number(d.aiPrompt);
+    const config=liveAssistant();
+    const prompt=config?localized(config.suggestions[index]?.prompt):aiPrompts[index]?.[0];
+    if(prompt)sendAssistant(prompt,index);
+  };
 });
 document.addEventListener('change',(event)=>{
   const target=event.target;
   if (target.id==='market-sort') {pageState.sort=target.value;render();}
   if (target.id==='discussion-sort') {pageState[route()+'Sort']=target.value;render();}
+  if (target.id==='managed-exam') {practice.examId=target.value;render();}
   if (target.id==='quiz-minutes') practice.minutes=Number(target.value);
   if (target.name==='quiz-choice' && practice.phase==='running') practice.answers[practice.index]=Number(target.value);
 });
@@ -413,6 +435,9 @@ document.addEventListener('submit',(event)=>{
   event.preventDefault();
   const field=(name)=>String(new FormData(form).get(name)||'').trim();
   if (form.id==='ai-form' && field('message')) sendAssistant(field('message'));
+  if (publicBoard && (form.id==='listing-form' || form.id==='new-post-form' || form.id==='reply-form' && publicBoard.some((item)=>item.id===form.dataset.id))) {
+    submitBoardForm(form,field);return;
+  }
   if (form.id==='reply-form' && field('body')) {
     const key='nm-replies-'+form.dataset.id;
     if (!write(key,[...read(key),field('body')])) {toast('Trình duyệt không lưu được trả lời');return;}

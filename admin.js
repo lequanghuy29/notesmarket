@@ -85,11 +85,9 @@
     role = await pororoApi.rpc('pororo_account');
     const canEdit = role === 'admin' || role === 'editor';
     if (accountOnly) {
-      accountScreen('Tài khoản StudyHub Pororo','',{profile:true,admin:canEdit,home:true,changePassword:true});
-    } else if (!canEdit) {
-      const message=role==='moderator'
-        ? 'Quyền kiểm duyệt đã được ghi nhận. Khu vực cài đặt menu dành cho quản trị viên và biên tập viên.'
-        : 'Tài khoản thành viên không có quyền mở khu vực quản trị.';
+      accountScreen('Tài khoản StudyHub Pororo','',{profile:true,admin:canEdit||role==='moderator',home:true,changePassword:true});
+    } else if (!canEdit && role!=='moderator') {
+      const message='Tài khoản thành viên không có quyền mở khu vực quản trị.';
       accountScreen('Bạn không có quyền quản trị',message,{home:true});
     } else {
       account.hidden = true;
@@ -97,9 +95,13 @@
       byId('logout').hidden = false;
       byId('role-caption').textContent = roleNames[role]+' · '+displayName(user.email);
       document.querySelector('[data-section="members"]').hidden = role !== 'admin';
+      document.querySelector('[data-section="board"]').hidden = !['admin','moderator'].includes(role);
+      for (const name of ['menu','catalog','featured','course','question','exam','assistant']) {
+        document.querySelector('[data-section="'+name+'"]').hidden = !canEdit;
+      }
       byId('publish-menu').hidden = role !== 'admin';
-      showSection('menu');
-      await loadMenu();
+      showSection(canEdit?'menu':'board');
+      if (canEdit) await loadMenu();
     }
   }
 
@@ -114,6 +116,11 @@
     byId('catalog-section').hidden = section !== 'catalog';
     byId('featured-section').hidden = section !== 'featured';
     if (section === 'catalog' || section === 'featured') pororoCatalogAdmin.open(role, notice, confirm);
+    const learning = ['course','question','exam','assistant'].includes(section);
+    byId('learning-section').hidden = !learning;
+    byId('board-section').hidden = section !== 'board';
+    if (learning) pororoLearningAdmin.open(section,role,notice,confirm);
+    if (section==='board') pororoBoardAdmin.open(role,notice,confirm);
   }
 
   async function loadMenu() {
@@ -261,6 +268,8 @@
     config = null;
     draft = [];
     pororoCatalogAdmin.reset();
+    pororoLearningAdmin.reset();
+    pororoBoardAdmin.reset();
     byId('members-list').replaceChildren();
     byId('menu-rows').replaceChildren();
     byId('menu-preview').replaceChildren();

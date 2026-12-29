@@ -12,6 +12,8 @@
   <script defer src="/language.js"></script>
   <script defer src="/pororo-auth.js"></script>
   <script defer src="/admin-catalog.js"></script>
+  <script defer src="/admin-learning.js"></script>
+  <script defer src="/admin-board.js"></script>
   <script defer src="/admin.js"></script>
 </head>
 <body class="admin-body">
@@ -52,6 +54,11 @@
           <button class="subtle active" type="button" data-section="menu" aria-pressed="true">Cài đặt menu</button>
           <button class="subtle" type="button" data-section="catalog" aria-pressed="false">Tài liệu</button>
           <button class="subtle" type="button" data-section="featured" aria-pressed="false">Nổi bật Trang chủ</button>
+          <button class="subtle" type="button" data-section="course" aria-pressed="false">Khóa học</button>
+          <button class="subtle" type="button" data-section="question" aria-pressed="false">Ngân hàng câu hỏi</button>
+          <button class="subtle" type="button" data-section="exam" aria-pressed="false">Đề thi thử</button>
+          <button class="subtle" type="button" data-section="board" aria-pressed="false" hidden>Kiểm duyệt</button>
+          <button class="subtle" type="button" data-section="assistant" aria-pressed="false">Hỏi AI</button>
           <button class="subtle" type="button" data-section="members" aria-pressed="false" hidden>Phân quyền</button>
         </div>
       </header>
@@ -132,6 +139,8 @@
           <div class="admin-actions"><button class="primary" id="featured-save" type="submit">Cập nhật Trang chủ</button><button id="featured-reload" class="secondary" type="button">Tải bản trên máy chủ</button></div>
         </form>
       </section>
+      <section id="learning-section" hidden></section>
+      <section id="board-section" hidden></section>
       <section id="members-section" class="panel" hidden>
         <div class="admin-card-head"><div><h2>Phân quyền tài khoản</h2><p>Chọn vai trò cho tài khoản đã được cấp trên hệ thống.</p></div></div>
         <form id="member-search" class="member-search"><label>Tên đăng nhập <input name="query" type="search" placeholder="Tìm theo tên đăng nhập"></label><button class="primary">Tìm</button></form>
@@ -142,6 +151,10 @@
   <dialog id="admin-confirm" aria-labelledby="confirm-title">
     <h2 id="confirm-title"></h2><p id="confirm-copy"></p>
     <form method="dialog" class="admin-actions"><button class="secondary" value="cancel" autofocus>Hủy</button><button id="confirm-action" class="primary" value="confirm">Xác nhận</button></form>
+  </dialog>
+  <dialog id="learning-preview" aria-labelledby="learning-preview-title">
+    <h2 id="learning-preview-title"></h2><p class="resource-reading"></p>
+    <form method="dialog" class="admin-actions"><button class="secondary">Đóng</button></form>
   </dialog>
 </body>
 </html>
