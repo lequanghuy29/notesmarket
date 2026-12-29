@@ -124,7 +124,7 @@ function searchPage(term) {
   const resources = term ? allDocuments().filter((d)=>matches(d.title,documentTitle(d),d.subject,t(d.subject),d.desc,
     documentDescription(d),d.seller||'',d.content?.en.title||'',d.content?.en.description||'')) : [];
   const found = term ? questions.filter((q)=>(!publicBoard || q.id.startsWith('local-')) && matches(q.title,questionTitle(q))) : [];
-  const posts = term ? allPosts(true).filter((post)=>!post.id.startsWith('local-') && matches(post.title,postTitle(post),post.category,t(post.category))) : [];
+  const posts = term ? searchablePosts().filter((post)=>!post.id.startsWith('local-') && matches(post.title,postTitle(post),post.category,t(post.category))) : [];
   const content = cards(resources)+(found.length?'<div class="large-list"><h2>'+t('Câu hỏi')+'</h2>'+questionList(found)+'</div>':'')+
     (posts.length?'<div class="post-feed">'+posts.map((post)=>postCard(post,true)).join('')+'</div>':'');
   return page('Kết quả tìm kiếm',esc(term?t('Từ khóa “{query}”',{query:term}):t('Nhập từ khóa để tìm tài liệu và câu hỏi.')),content);
@@ -437,6 +437,13 @@ window.addEventListener('storage',(event)=>{
   if (event.key === pororoApi.catalogUpdateKey || event.key === pororoApi.storageKey) refreshCatalog();
   if (event.key === pororoApi.storageKey) {
     resetCourseProgress();
+    if (!pororoApi.hasSession()) {
+      learningContent = undefined;
+      sellerInbox = [];
+      messagingThread = undefined;
+      if ($('dialog').open) $('dialog').close();
+      render();
+    }
     publicLearningRefresh();
     publicBoardRefresh();
   }

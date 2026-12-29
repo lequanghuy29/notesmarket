@@ -87,7 +87,8 @@ begin
           or coalesce(lesson->>'minutes','') !~ '^[1-9][0-9]{0,2}$'
           or jsonb_typeof(lesson->'preview') is distinct from 'boolean'
           or coalesce(lesson->>'resource','') !~ '^([a-z0-9-]{1,64})?$'
-          or coalesce(lesson->>'video','') !~ '^(|https://www\.youtube-nocookie\.com/embed/[a-zA-Z0-9_-]{11}|https://[a-zA-Z0-9.-]+(/[A-Za-z0-9@%_~+./-]+)?\.mp4([?][^[:space:]<>"]{1,500})?)$' then
+          or char_length(coalesce(lesson->>'video','')) > 700
+          or coalesce(lesson->>'video','') !~ '^(|https://www\.youtube-nocookie\.com/embed/[a-zA-Z0-9_-]{11}|https://[a-zA-Z0-9.-]+(/[A-Za-z0-9@%_~+./-]+)?\.mp4([?][^[:space:]<>"]+)?)$' then
           raise exception using errcode='22023', message='PORORO_INVALID_LEARNING';
         end if;
       end loop;

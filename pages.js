@@ -126,6 +126,11 @@ function allPosts(community) {
   const order = community ? [3,4,5,6,0,1,2] : [0,1,2,4,5,3];
   return [...mine,...old,...order.map((index) => starterPosts[index])];
 }
+function searchablePosts() {
+  const posts=new Map();
+  for (const post of [...allPosts(true),...allPosts(false)]) posts.set(post.id,post);
+  return [...posts.values()];
+}
 function discussionPage(community) {
   const key=community?'community':'qa';
   const items=allPosts(community);
@@ -291,6 +296,9 @@ function assistantPage() {
   const config=liveAssistant();
   const prompts=config?config.suggestions.map((entry)=>[localized(entry.prompt)]):aiPrompts;
   const suggestions=prompts.map(([title],i)=>`<button class="chip" data-ai-prompt="${i}">${t(title)} →</button>`).join('');
+  const configuredShortcuts = config
+    ? config.suggestions.slice(0,2).map((item,index)=>`<button data-ai-prompt="${index}">${icon('spark')} ${esc(localized(item.prompt))} →</button>`).join('')
+    : `<button data-ai-prompt="0">${icon('spark')} ${t('Giải thích kiến thức →')}</button><button data-ai-prompt="3">${icon('people')} ${t('Mẹo học tập →')}</button>`;
   const chat=`<section class="panel assistant-room"><div class="chat-stream" aria-live="polite" id="ai-stream">
     <div class="chat-turn"><img src="${image('ai-art')}" alt=""><div><strong>${esc(config?localized(config.greeting):t('Xin chào! Mình là Pororo.'))}</strong><p>${esc(config?localized(config.intro):t('Hãy chọn một gợi ý hoặc nhập câu hỏi để thử trợ lý học tập.'))}</p><small>${t('Bản demo dùng câu trả lời mẫu.')}</small></div></div>
     <div class="chat-suggestions"><h3>${icon('spark')} ${t('Gợi ý câu hỏi nhanh')}</h3><div class="chips">${suggestions}</div></div>
@@ -298,7 +306,7 @@ function assistantPage() {
     </div><form id="ai-form" class="chat-form"><input name="message" placeholder="${t('Nhập câu hỏi của bạn tại đây…')}" aria-label="${t('Câu hỏi cho Pororo')}" required maxlength="600"><button class="primary" aria-label="${t('Gửi câu hỏi')}">${icon('send')}</button></form></section>`;
   return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với Pororo.', pageBanners.ai,
       badgeRow([['spark','Giải thích kiến thức'],['book','Gợi ý học tập'],['quiz','Đề thi thử']]))+chat,
-    sideCard('Các tính năng nổi bật','',`<div class="assistant-shortcuts"><a href="${paths.quiz}">${icon('quiz')} ${t('Luyện đề thử →')}</a><button data-ai-prompt="0">${icon('spark')} ${t('Giải thích kiến thức →')}</button><a href="${paths.library}">${icon('book')} ${t('Tìm tài liệu →')}</a><button data-ai-prompt="3">${icon('people')} ${t('Mẹo học tập →')}</button></div>`)+
+    sideCard('Các tính năng nổi bật','',`<div class="assistant-shortcuts"><a href="${paths.quiz}">${icon('quiz')} ${t('Luyện đề thử →')}</a><a href="${paths.library}">${icon('book')} ${t('Tìm tài liệu →')}</a>${configuredShortcuts}</div>`)+
     sideCard('Trợ lý học tập','ai-art',statusText('Thử lại với một cuộc trò chuyện mới.')+featureButton('Xóa cuộc trò chuyện mẫu','clear-chat','secondary'),'side-purple'));
 }
 function sendAssistant(question, index) {
@@ -328,7 +336,7 @@ function restorePagePreferences() {
   document.querySelector('[data-feature="theme"]').setAttribute('aria-pressed',dark);
 }
 function openPost(id) {
-  const post=allPosts(true).find((item)=>item.id===id);
+  const post=searchablePosts().find((item)=>item.id===id);
   if (!post) return;
   const replies=read('nm-replies-'+id);
   const shared=boardReplies(id);
