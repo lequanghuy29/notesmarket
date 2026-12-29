@@ -82,7 +82,7 @@ begin
   end if;
   foreach locale in array array['vi','en'] loop
     if jsonb_typeof(content->locale) is distinct from 'object'
-      or content->locale - array['title','description','body'] <> '{}'::jsonb
+      or (content->locale) - array['title','description','body'] <> '{}'::jsonb
       or jsonb_typeof(content->locale->'title') is distinct from 'string'
       or jsonb_typeof(content->locale->'description') is distinct from 'string'
       or jsonb_typeof(content->locale->'body') is distinct from 'string'

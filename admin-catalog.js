@@ -71,7 +71,9 @@ const pororoCatalogAdmin = (() => {
     const publish = byId('resource-publish');
     publish.hidden = !canPublish || !selected;
     publish.disabled = changed || !selected || !hasDraftChanges(selected);
-    byId('resource-archive').hidden = !canPublish || !selected?.published;
+    const archive = byId('resource-archive');
+    archive.hidden = !canPublish || !selected?.published;
+    archive.disabled = !state;
     byId('resource-file-actions').hidden = !attachment;
     byId('resource-download').disabled = selected?.draft.attachment !== attachment;
   }
@@ -241,7 +243,6 @@ const pororoCatalogAdmin = (() => {
         if (version !== generation) return;
         lastSavedId = id;
         state = undefined;
-        byId('resource-archive').disabled = true;
         byId('featured-save').disabled = true;
         renderControls();
         throw new Error('PORORO_CATALOG_RELOAD');
@@ -270,7 +271,7 @@ const pororoCatalogAdmin = (() => {
     if (canPublish && selected && !dirty() && await confirm('Xuất bản tài liệu','Bản nháp đã lưu sẽ xuất hiện trong Kho tài liệu.','Xuất bản')) await change('publish');
   });
   byId('resource-archive').addEventListener('click',async ()=>{
-    if (canPublish && selected?.published && await checkDiscard()
+    if (state && canPublish && selected?.published && await checkDiscard()
       && await confirm('Gỡ xuất bản','Tài liệu sẽ được gỡ khỏi Kho tài liệu và Trang chủ. Bản nháp vẫn có thể chỉnh sửa.','Gỡ xuất bản')) await change('archive');
   });
   byId('resource-history').addEventListener('click',async (event)=>{
