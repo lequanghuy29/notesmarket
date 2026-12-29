@@ -47,11 +47,28 @@
 .member-row label { flex: 0 1 185px; }
 .admin-body dialog p { margin: 9px 0 14px; font-size: 13px; color: var(--muted); }
 .admin-body dialog .admin-actions { justify-content: flex-end; }
+.resource-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 12px; }
+.resource-fields fieldset { display: grid; min-width: 0; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.resource-fields legend { color: var(--purple); padding-inline: 5px; font-size: 12px; font-weight: 700; }
+.resource-fields textarea { width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 500; }
+.catalog-editor .admin-actions { margin-block: 10px; }
+.catalog-editor details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.catalog-editor summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.catalog-editor details label { margin-block: 10px; max-width: 200px; }
+.resource-preview-body { display: flex; align-items: start; gap: 10px; margin-bottom: 8px; }
+.resource-preview-body img { max-width: 38%; object-fit: cover; border-radius: 9px; }
+.resource-preview-body h3,.resource-preview-body p,#resource-preview-text { overflow-wrap: anywhere; white-space: pre-wrap; }
+.resource-list { display: grid; gap: 5px; max-height: 420px; overflow: auto; margin-block: 9px; }
+.resource-list button { display: grid; gap: 3px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); overflow-wrap: anywhere; }
+.resource-list button[aria-pressed="true"] { background: var(--soft-surface); color: var(--purple); }
+.resource-list small { color: var(--muted); }
+#featured-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
 @media(max-width:860px) {
   .admin-grid { grid-template-columns: minmax(0,1fr); }
   .admin-side { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:560px) {
+  .resource-fields,#featured-options { grid-template-columns: minmax(0,1fr); }
   .admin-shell { width: calc(100% - 22px); margin-top: 16px; }
   .admin-top { padding: 10px 11px; }
   .admin-top .secondary { padding: 7px 9px; font-size: 10px; }

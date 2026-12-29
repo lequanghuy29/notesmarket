@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/admin.css">
   <script defer src="/language.js"></script>
   <script defer src="/pororo-auth.js"></script>
+  <script defer src="/admin-catalog.js"></script>
   <script defer src="/admin.js"></script>
 </head>
 <body class="admin-body">
@@ -49,6 +50,8 @@
         <div><h1>Quản trị StudyHub Pororo</h1><p id="role-caption"></p></div>
         <div class="admin-tabs" aria-label="Mục quản trị">
           <button class="subtle active" type="button" data-section="menu" aria-pressed="true">Cài đặt menu</button>
+          <button class="subtle" type="button" data-section="catalog" aria-pressed="false">Tài liệu</button>
+          <button class="subtle" type="button" data-section="featured" aria-pressed="false">Nổi bật Trang chủ</button>
           <button class="subtle" type="button" data-section="members" aria-pressed="false" hidden>Phân quyền</button>
         </div>
       </header>
@@ -75,6 +78,60 @@
           </section>
         </aside>
       </div>
+      <section id="catalog-section" class="admin-grid catalog-admin" hidden>
+        <section class="panel catalog-editor">
+          <header class="admin-card-head"><div><h2 id="resource-title">Tài liệu mới</h2><p id="resource-state"></p></div></header>
+          <form id="resource-form">
+            <div class="resource-fields">
+              <fieldset><legend>Tiếng Việt</legend>
+                <label>Tiêu đề <input name="title_vi" maxlength="120"></label>
+                <label>Mô tả <textarea name="description_vi" rows="2" maxlength="360"></textarea></label>
+                <label>Nội dung đọc <textarea name="body_vi" rows="5" maxlength="12000"></textarea></label>
+              </fieldset>
+              <fieldset><legend>English</legend>
+                <label>Title <input name="title_en" maxlength="120" lang="en"></label>
+                <label>Description <textarea name="description_en" rows="2" maxlength="360" lang="en"></textarea></label>
+                <label>Reading content <textarea name="body_en" rows="5" maxlength="12000" lang="en"></textarea></label>
+              </fieldset>
+            </div>
+            <div class="resource-fields">
+              <label>Danh mục <select name="subject"></select></label>
+              <label>Ảnh bìa có sẵn <select name="art"></select></label>
+              <label>Tệp PDF hoặc TXT, tối đa 10 MB <input name="file" type="file" accept=".pdf,.txt,application/pdf,text/plain"></label>
+              <label>Quyền tải tệp <select name="downloads"><option value="all">Mọi người</option><option value="members">Đã đăng nhập</option></select></label>
+            </div>
+            <div class="admin-actions" id="resource-file-actions" hidden>
+              <button type="button" class="subtle" id="resource-download">Kiểm tra tệp</button>
+              <button type="button" class="secondary" id="resource-detach">Bỏ tệp khỏi bản nháp</button>
+            </div>
+            <div class="admin-actions">
+              <button class="primary" type="submit">Lưu nháp</button>
+              <button id="resource-publish" type="button" class="primary" hidden>Xuất bản</button>
+              <button id="resource-archive" type="button" class="secondary" hidden>Gỡ xuất bản</button>
+            </div>
+            <details id="resource-preview"><summary>Xem trước nội dung</summary>
+              <label>Ngôn ngữ xem trước <select id="resource-preview-language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+              <div class="resource-preview-body"><img id="resource-preview-image" alt="" width="150" height="100"><div><h3 id="resource-preview-title"></h3><p id="resource-preview-description"></p></div></div>
+              <p id="resource-preview-text"></p>
+            </details>
+          </form>
+        </section>
+        <aside class="admin-side">
+          <section class="panel"><header class="admin-card-head"><h2>Kho tài liệu</h2><button class="subtle" id="resource-new" type="button">Thêm tài liệu</button></header>
+            <label class="catalog-search">Tìm tài liệu <input id="resource-find" type="search" placeholder="Tiêu đề hoặc danh mục"></label>
+            <div id="resource-list" class="resource-list"></div>
+            <button class="secondary" id="resource-reload" type="button">Tải bản trên máy chủ</button>
+          </section>
+          <section class="panel"><h2>Lịch sử tài liệu</h2><div id="resource-history" class="menu-history"></div></section>
+        </aside>
+      </section>
+      <section id="featured-section" class="panel catalog-admin" hidden>
+        <header class="admin-card-head"><div><h2>Tài liệu nổi bật trên Trang chủ</h2><p>Chọn tối đa ba tài liệu đã xuất bản. Các tài liệu xuất hiện theo thứ tự bên dưới.</p></div></header>
+        <form id="featured-form">
+          <div class="resource-fields" id="featured-options"></div>
+          <div class="admin-actions"><button class="primary" id="featured-save" type="submit">Cập nhật Trang chủ</button><button id="featured-reload" class="secondary" type="button">Tải bản trên máy chủ</button></div>
+        </form>
+      </section>
       <section id="members-section" class="panel" hidden>
         <div class="admin-card-head"><div><h2>Phân quyền tài khoản</h2><p>Chọn vai trò cho tài khoản đã được cấp trên hệ thống.</p></div></div>
         <form id="member-search" class="member-search"><label>Tên đăng nhập <input name="query" type="search" placeholder="Tìm theo tên đăng nhập"></label><button class="primary">Tìm</button></form>

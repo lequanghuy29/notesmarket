@@ -3,6 +3,8 @@ const pororoApi = (() => {
   const key = 'sb_publishable_6u6eOn03IKe1rZzvSSHRJg_HKmz3_Pf';
   const storageKey = 'pororo-auth-v1';
   const menuUpdateKey = 'pororo-menu-published';
+  const catalogUpdateKey = 'pororo-catalog-published';
+  const resourceBucket = 'pororo-resources';
   let loadingClient;
 
   function client() {
@@ -25,21 +27,40 @@ const pororoApi = (() => {
     return data;
   }
 
-  async function publicMenu() {
-    if (hasSession()) return rpc('pororo_public_menu');
-    const response = await fetch(url + '/rest/v1/rpc/pororo_public_menu', {
+  async function readPublic(name) {
+    if (hasSession()) return rpc(name);
+    const response = await fetch(url + '/rest/v1/rpc/' + name, {
       headers: {apikey:key},
       cache: 'no-store',
       signal: AbortSignal.timeout(6500)
     });
-    if (!response.ok) throw new Error('Menu unavailable');
+    if (!response.ok) throw new Error('Public data unavailable');
     return response.json();
   }
 
-  function announceMenu() {
-    try { localStorage.setItem(menuUpdateKey, String(Date.now())); }
-    catch { /* Other tabs can still refresh the menu from the server. */ }
+  function announce(key) {
+    try { localStorage.setItem(key, String(Date.now())); }
+    catch { /* Other tabs can still refresh from the server. */ }
   }
 
-  return {client, rpc, publicMenu, hasSession, announceMenu, storageKey, menuUpdateKey};
+  async function resourceFile(path) {
+    const {data,error} = await (await client()).storage.from(resourceBucket).download(path);
+    if (error) throw error;
+    return data;
+  }
+
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  return {
+    client, rpc, hasSession, resourceFile, saveBlob, resourceBucket, storageKey, menuUpdateKey, catalogUpdateKey,
+    publicMenu:()=>readPublic('pororo_public_menu'), publicCatalog:()=>readPublic('pororo_public_catalog'),
+    announceMenu:()=>announce(menuUpdateKey), announceCatalog:()=>announce(catalogUpdateKey)
+  };
 })();

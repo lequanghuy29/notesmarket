@@ -48,7 +48,9 @@ const marketSamples = [
   ['slide','Slide Marketing căn bản','Marketing','cover-desk','Quỳnh Trâm',40000],
   ['writing-kit','Bộ bài luyện IELTS Writing','IELTS','cover-writing','Đức Anh',90000]
 ].map(([id,title,subject,art,seller,price]) => ({id,title,subject,art,seller,price,desc:'Tài liệu mẫu · '+subject,body:'Liên hệ người đăng trong phần trò chuyện để thử luồng nhắn tin.'}));
-const allDocuments = () => [...docs, ...librarySamples, ...marketSamples, ...read('nm-listings')];
+let publicCatalog;
+const libraryDocuments = () => publicCatalog?.resources ?? [...librarySamples,...docs.filter((item)=>!item.price)];
+const allDocuments = () => [...libraryDocuments(),...docs.filter((item)=>item.price),...marketSamples,...read('nm-listings')];
 const documentGroup = (item) => item.subject === 'Tiếng Anh' ? 'Ngoại ngữ' : subjects.includes(item.subject) ? item.subject : 'Khác';
 
 const starterPosts = [
@@ -89,12 +91,12 @@ function catalogCards(items, selling) {
       <button class="bookmark" data-save="${item.id}" aria-label="${esc(t('Lưu {title}',{title:documentTitle(item)}))}" aria-pressed="${saved.has(item.id)}">${icon('save')}</button>
       <div class="catalog-info"><button class="heading-button" data-doc="${item.id}"><h3>${esc(documentTitle(item))}</h3></button>
         ${selling ? `<p class="seller">${avatar(item.seller || 'StudyHub Pororo')}${esc(sellerName(item.seller || 'StudyHub Pororo'))}</p><div class="catalog-bottom"><strong>${money(item.price)}</strong><button class="primary" data-message="${item.id}">${icon('chat')} ${t('Nhắn tin')}</button></div>` :
-          `<p class="catalog-subject">${esc(t(documentGroup(item)))} · ${t('Bản đọc mẫu')}</p><button class="subtle preview-button" data-doc="${item.id}">${icon('book')} ${t('Xem bài mẫu')}</button>`}
+          `<p class="catalog-subject">${esc(t(documentGroup(item)))} · ${t(item.content?'Tài liệu học tập':'Bản đọc mẫu')}</p><button class="subtle preview-button" data-doc="${item.id}">${icon('book')} ${t(item.content?'Xem tài liệu':'Xem bài mẫu')}</button>`}
       </div>
     </article>`).join('')}</div>`;
 }
 function libraryPage() {
-  const items = [...librarySamples,...docs.filter((item) => !item.price)];
+  const items = libraryDocuments();
   return split(
     banner('Kho tài liệu','Tìm bài đọc, biểu mẫu và tài liệu ôn tập theo môn học.', pageBanners.library,
       badgeRow([['book','Tài liệu theo môn'],['save','Lưu để đọc lại'],['people','Tài liệu mẫu']])) +

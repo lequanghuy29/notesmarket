@@ -278,3 +278,4 @@ select { color: var(--ink); background: var(--surface); border: 1px solid var(--
   .topbar .search { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 38px; }
   .sidebar { top: 105px; }
 }
+.resource-reading { white-space: pre-wrap; overflow-wrap: anywhere; }

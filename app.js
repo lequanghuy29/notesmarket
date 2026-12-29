@@ -56,9 +56,10 @@ const money = (value) => {
   }).format(value);
 };
 const sampleDocument = (doc) => docs.includes(doc) || librarySamples.includes(doc) || marketSamples.includes(doc);
-const documentTitle = (doc) => sampleDocument(doc) ? t(doc.title) : doc.title;
-const documentBody = (doc) => sampleDocument(doc) ? t(doc.body) : doc.body;
+const documentTitle = (doc) => doc.content ? doc.content[siteLanguage.get()].title : sampleDocument(doc) ? t(doc.title) : doc.title;
+const documentBody = (doc) => doc.content ? doc.content[siteLanguage.get()].body : sampleDocument(doc) ? t(doc.body) : doc.body;
 const documentDescription = (doc) => {
+  if (doc.content) return doc.content[siteLanguage.get()].description;
   if (librarySamples.includes(doc)) return t('Bản đọc mẫu · {subject}',{subject:t(doc.subject)});
   if (marketSamples.includes(doc)) return t('Tài liệu mẫu · {subject}',{subject:t(doc.subject)});
   return t(doc.desc);
@@ -86,9 +87,13 @@ function heading(title, symbol, route) {
   return '<div class="panel-heading"><h2>'+icon(symbol)+t(title)+'</h2>'+(route?'<a class="text-link" href="#'+route+'">'+t('Xem tất cả →')+'</a>':'')+'</div>';
 }
 function libraryPanel() {
-  const options=['Tất cả','Tiếng Anh','Marketing','Toán học','Kỹ năng học tập'];
-  const items = docs.filter(d => filter === 'Tất cả' || d.subject === filter);
-  return '<div class="filters" aria-label="'+t('Lọc môn học')+'">'+options.map(o=>'<button class="filter '+(filter===o?'active':'')+'" data-filter="'+o+'" aria-pressed="'+(filter===o)+'">'+t(o)+'</button>').join('')+'</div>'+cards(items.slice(0, route()==='home'?3:items.length));
+  const featured = publicCatalog
+    ? publicCatalog.featured.map((id)=>publicCatalog.resources.find((item)=>item.id===id)).filter(Boolean)
+    : docs.filter((item)=>!item.price);
+  const options=[...new Set(['Tất cả','Tiếng Anh','Marketing','Toán học','Kỹ năng học tập',...featured.map((item)=>item.subject)])];
+  if (!options.includes(filter)) filter = 'Tất cả';
+  const items = featured.filter(d => filter === 'Tất cả' || d.subject === filter);
+  return '<div class="filters" aria-label="'+t('Lọc môn học')+'">'+options.map(o=>'<button class="filter '+(filter===o?'active':'')+'" data-filter="'+esc(o)+'" aria-pressed="'+(filter===o)+'">'+esc(t(o))+'</button>').join('')+'</div>'+cards(items);
 }
 function home() {
   const stats=[[docs.length,'Tài liệu mẫu','book'],[questions.length,'Câu hỏi','chat'],[quiz.length,'Câu thi thử','quiz'],[3,'Chủ đề khóa học','play']];
@@ -111,7 +116,8 @@ function page(title, intro, content) {
 function searchPage(term) {
   const query = normalize(term);
   const matches = (...fields) => fields.some((field)=>normalize(field).includes(query));
-  const resources = term ? allDocuments().filter((d)=>matches(d.title,documentTitle(d),d.subject,t(d.subject),d.desc,documentDescription(d),d.seller||'')) : [];
+  const resources = term ? allDocuments().filter((d)=>matches(d.title,documentTitle(d),d.subject,t(d.subject),d.desc,
+    documentDescription(d),d.seller||'',d.content?.en.title||'',d.content?.en.description||'')) : [];
   const found = term ? questions.filter((q)=>matches(q.title,questionTitle(q))) : [];
   const posts = term ? allPosts(true).filter((post)=>!post.id.startsWith('local-') && matches(post.title,postTitle(post),post.category,t(post.category))) : [];
   const content = cards(resources)+(found.length?'<div class="large-list"><h2>'+t('Câu hỏi')+'</h2>'+questionList(found)+'</div>':'')+
@@ -235,8 +241,31 @@ function dialog(title, body) {
   if (!$('dialog').open) {lastTrigger=document.activeElement; $('dialog').showModal();}
 }
 function showDoc(doc) {
-  if (!doc) return;
-  dialog(documentTitle(doc),'<img src="'+image(doc.art)+'" alt=""><p>'+esc(documentDescription(doc))+'</p><p>'+esc(documentBody(doc))+'</p><div class="actions">'+(doc.price?'<span class="tag">'+t('Giá mẫu')+' '+money(doc.price)+'</span> <button class="primary" data-message="'+doc.id+'">'+t('Nhắn tin')+'</button>':'<button class="primary" data-download="'+doc.id+'">'+t('Tải bài mẫu (.txt)')+'</button>')+'<button class="secondary" data-save="'+doc.id+'" aria-pressed="'+saved.has(doc.id)+'">'+(t(saved.has(doc.id)?'Bỏ lưu':'Lưu tài liệu'))+'</button></div>');
+  if (!doc) {toast('Tài liệu này không còn hiển thị.');return;}
+  const body = documentBody(doc);
+  const action = doc.price
+    ? '<span class="tag">'+t('Giá mẫu')+' '+money(doc.price)+'</span> <button class="primary" data-message="'+doc.id+'">'+t('Nhắn tin')+'</button>'
+    : doc.content?.attachment && doc.content.downloads==='members' && !pororoApi.hasSession()
+      ? '<a class="primary" href="/dang-nhap">'+t('Đăng nhập để tải tệp')+'</a>'
+      : '<button class="primary" data-download="'+doc.id+'">'+t(doc.content?.attachment?'Tải tệp đính kèm':doc.content?'Tải nội dung đọc (.txt)':'Tải bài mẫu (.txt)')+'</button>';
+  dialog(documentTitle(doc),'<img src="'+image(doc.art)+'" alt=""><p>'+esc(documentDescription(doc))+'</p>'+
+    (body?'<p class="resource-reading">'+esc(body)+'</p>':'')+'<div class="actions">'+action+
+    '<button class="secondary" data-save="'+doc.id+'" aria-pressed="'+saved.has(doc.id)+'">'+t(saved.has(doc.id)?'Bỏ lưu':'Lưu tài liệu')+'</button></div>');
+}
+async function downloadDocument(id,button) {
+  const doc = allDocuments().find((item)=>item.id===id);
+  if (!doc) {toast('Tài liệu này không còn hiển thị.');return;}
+  button.disabled = true;
+  try {
+    const attachment = doc.content?.attachment;
+    const blob = attachment ? await pororoApi.resourceFile(attachment)
+      : new Blob([documentTitle(doc),'\n\n',documentBody(doc)],{type:'text/plain;charset=utf-8'});
+    pororoApi.saveBlob(blob,doc.id+'-studyhub-pororo.'+(attachment?attachment.split('.').at(-1):'txt'));
+  } catch {
+    toast('Chưa tải được tệp. Hãy kiểm tra quyền tải và thử lại.');
+  } finally {
+    button.disabled = false;
+  }
 }
 function showQuiz() {
   const item=quiz[quizIndex];
@@ -312,11 +341,7 @@ document.addEventListener('click',(event)=>{
   }
   if (answer!==undefined) {answers.push(Number(answer)); quizIndex++; showQuiz();}
   if (prompt!==undefined) {const [title,,body]=prompts[Number(prompt)];dialog(t(title),'<p>'+t(body)+'</p>'+(prompt==='2'?'<button class="primary" data-open="quiz">'+t('Mở đề thử')+'</button>':prompt==='3'?'':'<a class="text-link" href="#'+(prompt==='0'?'qa':'library')+'">'+t('Xem thêm →')+'</a>'));}
-  if (download) {
-    const d=allDocuments().find(item=>item.id===download);
-    const url=URL.createObjectURL(new Blob([documentTitle(d),'\n\n',documentBody(d)],{type:'text/plain;charset=utf-8'}));
-    const link=document.createElement('a'); link.href=url; link.download=d.id+'-studyhub-pororo.txt'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
+  if (download) downloadDocument(download,button);
 });
 document.addEventListener('submit',(event)=>{
   const form=event.target;
@@ -371,15 +396,39 @@ if (!navigator.connection?.saveData && !navigator.connection?.effectiveType?.end
   }
 }
 drawNavigation(sections.map(([id,label,symbol])=>({id,label,icon:symbol})));
-document.addEventListener('visibilitychange', refreshNavigation);
+let catalogVersion;
+let loadingCatalog = false;
+async function refreshCatalog() {
+  if (document.hidden || loadingCatalog) return;
+  loadingCatalog = true;
+  try {
+    const data = await pororoApi.publicCatalog();
+    const version = JSON.stringify(data);
+    if (!data || !Array.isArray(data.resources) || !Array.isArray(data.featured) || version===catalogVersion) return;
+    catalogVersion = version;
+    publicCatalog = {featured:data.featured,resources:data.resources.map(({id,content})=>({
+      id,content,price:0,title:content.vi.title,desc:content.vi.description,
+      subject:content.subject,art:content.art,format:content.format
+    }))};
+    if (['home','library','search'].includes(route())) render();
+  } catch {
+    // Keep the last catalogue available during a connection interruption.
+  } finally { loadingCatalog = false; }
+}
+function refreshPublicData() {
+  refreshNavigation();
+  refreshCatalog();
+}
+document.addEventListener('visibilitychange', refreshPublicData);
 window.addEventListener('storage',(event)=>{
   if (event.key === pororoApi.menuUpdateKey || event.key === pororoApi.storageKey) refreshNavigation();
+  if (event.key === pororoApi.catalogUpdateKey || event.key === pororoApi.storageKey) refreshCatalog();
 });
-window.setInterval(refreshNavigation, 30000);
+window.setInterval(refreshPublicData, 30000);
 $('search-icon').innerHTML=icon('search');
 $('menu').innerHTML=icon('menu');
 restorePagePreferences();
 updateLanguageChrome();
 migrateLegacyRoute();
 render();
-refreshNavigation();
+refreshPublicData();

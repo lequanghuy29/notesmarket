@@ -111,6 +111,9 @@
     });
     byId('menu-section').hidden = section !== 'menu';
     byId('members-section').hidden = section !== 'members';
+    byId('catalog-section').hidden = section !== 'catalog';
+    byId('featured-section').hidden = section !== 'featured';
+    if (section === 'catalog' || section === 'featured') pororoCatalogAdmin.open(role, notice, confirm);
   }
 
   async function loadMenu() {
@@ -257,6 +260,7 @@
     if (error) { notice('Chưa đăng xuất được. Hãy thử lại.','error'); return; }
     config = null;
     draft = [];
+    pororoCatalogAdmin.reset();
     byId('members-list').replaceChildren();
     byId('menu-rows').replaceChildren();
     byId('menu-preview').replaceChildren();
