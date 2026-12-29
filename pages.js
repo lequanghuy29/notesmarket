@@ -321,7 +321,7 @@ function sendAssistant(question, index) {
   $('ai-form').elements.message.focus();
 }
 
-const richPages = {library:libraryPage,market:marketPage,qa:()=>discussionPage(false),community:()=>discussionPage(true),courses:learningCoursePage,quiz:quizPage,ai:assistantPage};
+const richPages = {library:libraryPage,market:marketPage,qa:()=>discussionPage(false),community:()=>discussionPage(true),courses:()=>learningCoursePage(),quiz:quizPage,ai:assistantPage};
 function restorePagePreferences() {
   const dark=read('nm-theme').includes('dark');
   document.documentElement.classList.toggle('dark',dark);
