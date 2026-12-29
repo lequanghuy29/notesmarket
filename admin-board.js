@@ -89,7 +89,11 @@ const pororoBoardAdmin = (() => {
     });
   });
   return {
-    open(role,notify,confirm){session={role,notify,confirm};run(load);},
+    open(role,notify,confirm,target={}) {
+      session={role,notify,confirm};
+      if (target.filter) {filter=target.filter;kind='';selected=target.item || '';}
+      run(load);
+    },
     reset(){generation++;rows=[];selected='';filter='pending';kind='';busy=false;root.inert=false;root.replaceChildren();}
   };
 })();

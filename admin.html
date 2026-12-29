@@ -14,6 +14,7 @@
   <script defer src="/admin-catalog.js"></script>
   <script defer src="/admin-learning.js"></script>
   <script defer src="/admin-board.js"></script>
+  <script defer src="/admin-accounts.js"></script>
   <script defer src="/admin.js"></script>
 </head>
 <body class="admin-body">
@@ -39,6 +40,7 @@
         <button class="primary" type="submit" data-translate="Đăng nhập">Đăng nhập</button>
       </form>
       <form id="set-password" hidden>
+        <label><span data-translate="Mật khẩu hiện tại">Mật khẩu hiện tại</span> <input name="current" type="password" autocomplete="current-password" required></label>
         <label><span data-translate="Mật khẩu mới">Mật khẩu mới</span> <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
         <label><span data-translate="Nhập lại mật khẩu">Nhập lại mật khẩu</span> <input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label>
         <button class="primary" type="submit" data-translate="Đặt mật khẩu">Đặt mật khẩu</button>
@@ -51,7 +53,8 @@
       <header class="admin-intro">
         <div><h1>Quản trị StudyHub Pororo</h1><p id="role-caption"></p></div>
         <div class="admin-tabs" aria-label="Mục quản trị">
-          <button class="subtle active" type="button" data-section="menu" aria-pressed="true">Cài đặt menu</button>
+          <button class="subtle active" type="button" data-section="overview" aria-pressed="true">Tổng quan</button>
+          <button class="subtle" type="button" data-section="menu" aria-pressed="false">Cài đặt menu</button>
           <button class="subtle" type="button" data-section="catalog" aria-pressed="false">Tài liệu</button>
           <button class="subtle" type="button" data-section="featured" aria-pressed="false">Nổi bật Trang chủ</button>
           <button class="subtle" type="button" data-section="course" aria-pressed="false">Khóa học</button>
@@ -59,10 +62,11 @@
           <button class="subtle" type="button" data-section="exam" aria-pressed="false">Đề thi thử</button>
           <button class="subtle" type="button" data-section="board" aria-pressed="false" hidden>Kiểm duyệt</button>
           <button class="subtle" type="button" data-section="assistant" aria-pressed="false">Hỏi AI</button>
-          <button class="subtle" type="button" data-section="members" aria-pressed="false" hidden>Phân quyền</button>
+          <button class="subtle" type="button" data-section="members" aria-pressed="false" hidden>Tài khoản</button>
         </div>
       </header>
-      <div id="menu-section" class="admin-grid">
+      <section id="overview-section" hidden></section>
+      <div id="menu-section" class="admin-grid" hidden>
         <section class="panel menu-editor">
           <div class="admin-card-head"><div><h2>Mục điều hướng</h2><p id="revision-label"></p></div></div>
           <form id="menu-form">
@@ -142,7 +146,15 @@
       <section id="learning-section" hidden></section>
       <section id="board-section" hidden></section>
       <section id="members-section" class="panel" hidden>
-        <div class="admin-card-head"><div><h2>Phân quyền tài khoản</h2><p>Chọn vai trò cho tài khoản đã được cấp trên hệ thống.</p></div></div>
+        <div class="admin-card-head"><div><h2>Tài khoản và phân quyền</h2><p>Cấp tài khoản bằng tên đăng nhập và quản lý quyền truy cập.</p></div></div>
+        <details id="member-create-panel" class="member-create-panel">
+          <summary>Tạo tài khoản</summary>
+          <form id="member-create" class="member-search">
+            <label>Tên đăng nhập <input name="username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" required placeholder="Ví dụ: hocsinh01"></label>
+            <label>Vai trò <select name="role"><option value="member">Thành viên</option><option value="editor">Biên tập viên</option><option value="moderator">Kiểm duyệt viên</option><option value="admin">Quản trị viên</option></select></label>
+            <button class="primary">Tạo tài khoản</button>
+          </form>
+        </details>
         <form id="member-search" class="member-search"><label>Tên đăng nhập <input name="query" type="search" placeholder="Tìm theo tên đăng nhập"></label><button class="primary">Tìm</button></form>
         <div id="members-list" class="members-list"></div>
       </section>
@@ -155,6 +167,14 @@
   <dialog id="learning-preview" aria-labelledby="learning-preview-title">
     <h2 id="learning-preview-title"></h2><p class="resource-reading"></p>
     <form method="dialog" class="admin-actions"><button class="secondary">Đóng</button></form>
+  </dialog>
+  <dialog id="member-credentials" aria-labelledby="member-credentials-title">
+    <h2 id="member-credentials-title">Mật khẩu tạm</h2>
+    <p>Người dùng cần đổi mật khẩu sau khi đăng nhập lần đầu bằng mật khẩu này.</p>
+    <p>Tên đăng nhập <strong id="credentials-username"></strong></p>
+    <p>Mật khẩu tạm <code id="credentials-secret"></code></p>
+    <div class="admin-actions"><button id="copy-member-credentials" type="button" class="secondary">Sao chép</button><form method="dialog"><button class="primary">Đóng</button></form></div>
+    <p id="credentials-feedback" role="status"></p>
   </dialog>
 </body>
 </html>

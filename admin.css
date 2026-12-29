@@ -45,6 +45,19 @@
 .member-search label { flex: 0 1 360px; }
 .member-row span { flex: 1; overflow-wrap: anywhere; }
 .member-row label { flex: 0 1 185px; }
+.member-create-panel { margin-bottom: 14px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; }
+.member-create-panel summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.member-create-panel form { margin: 12px 0 2px; flex-wrap: wrap; }
+.account-record { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.account-record .member-row { border: 0; flex-wrap: wrap; }
+.account-record small { display: block; margin-top: 3px; color: var(--muted); }
+.account-record details { font-size: 11px; color: var(--muted); }
+.account-record details p { margin: 3px 0; }
+#credentials-secret { display: inline-block; overflow-wrap: anywhere; user-select: all; }
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 13px; }
+.queue-list { display: grid; gap: 6px; margin-top: 9px; }
+.queue-list button { display: flex; justify-content: space-between; gap: 8px; text-align: left; white-space: normal; }
+.queue-list strong { margin-inline-start: auto; color: var(--purple); }
 .admin-body dialog p { margin: 9px 0 14px; font-size: 13px; color: var(--muted); }
 .admin-body dialog .admin-actions { justify-content: flex-end; }
 .resource-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 12px; }

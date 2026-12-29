@@ -11,7 +11,7 @@
   const eventNames = {draft:'Lưu nháp', publish:'Xuất bản', restore:'Khôi phục thành bản nháp'};
   const accountOnly = location.pathname.replace(/\/$/, '') === '/dang-nhap';
   const accountText = (message) => accountOnly ? siteLanguage.text(message) : message;
-  const authSuffix = '@accounts.studyhub-pororo.vercel.app';
+  const authSuffix = pororoApi.usernameSuffix;
   const displayName = (identifier) => identifier?.endsWith(authSuffix) ? identifier.slice(0,-authSuffix.length) : identifier;
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g,(letter)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[letter]);
   const formatDate = new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'});
@@ -37,6 +37,11 @@
   function errorMessage(error) {
     const messages = {
       PORORO_FORBIDDEN:'Tài khoản này không có quyền thực hiện thao tác.',
+      PORORO_CURRENT_PASSWORD:'Mật khẩu hiện tại chưa đúng.',
+      PORORO_PASSWORD_RULES:'Mật khẩu mới cần ít nhất 12 ký tự, tối đa 72 byte và khác mật khẩu hiện tại.',
+      PORORO_PASSWORD_REJECTED:'Hệ thống chưa chấp nhận mật khẩu mới. Hãy chọn mật khẩu khác.',
+      PORORO_TRY_LATER:'Đã thử nhiều lần. Hãy thử lại sau.',
+      PORORO_ACCOUNTS_UNAVAILABLE:'Chưa kết nối được dịch vụ tài khoản. Hãy thử lại.',
       PORORO_STALE_REVISION:'Có người vừa cập nhật menu. Dữ liệu đang chỉnh của bạn vẫn ở đây. Hãy tải bản trên máy chủ trước khi lưu lại.',
       PORORO_UNCONFIRMED_USER:'Tài khoản này chưa được kích hoạt trên hệ thống.',
       PORORO_INVALID_ROLE:'Không thể đổi vai trò cho tài khoản được chọn.',
@@ -82,7 +87,25 @@
       accountScreen('Đăng nhập StudyHub Pororo','Dùng tên đăng nhập và mật khẩu đã được cấp.',{login:true});
       return;
     }
-    role = await pororoApi.rpc('pororo_account');
+    const accountStatus = await pororoApi.rpc('pororo_account_status').catch(async (error)=>{
+      if (error.code==='PGRST202') return {mode:'active',role:await pororoApi.rpc('pororo_account')};
+      throw error;
+    });
+    role = accountStatus.role;
+    if (accountStatus.mode==='temporary') {
+      accountScreen('Đổi mật khẩu lần đầu','Nhập mật khẩu tạm và đặt mật khẩu mới để tiếp tục.',{password:true});
+      return;
+    }
+    if (accountStatus.mode==='locked') {
+      accountScreen('Tài khoản đang bị khóa','Liên hệ quản trị viên để mở lại tài khoản.',{home:true});
+      return;
+    }
+    if (accountStatus.mode!=='active') {
+      await client.auth.signOut({scope:'local'});
+      await openSession(null);
+      notice('Phiên đăng nhập đã hết hiệu lực. Hãy đăng nhập lại.','error');
+      return;
+    }
     const canEdit = role === 'admin' || role === 'editor';
     if (accountOnly) {
       accountScreen('Tài khoản StudyHub Pororo','',{profile:true,admin:canEdit||role==='moderator',home:true,changePassword:true});
@@ -100,19 +123,22 @@
         document.querySelector('[data-section="'+name+'"]').hidden = !canEdit;
       }
       byId('publish-menu').hidden = role !== 'admin';
-      showSection(canEdit?'menu':'board');
-      if (canEdit) await loadMenu();
+      showSection('overview');
     }
   }
 
-  function showSection(section) {
+  function showSection(section,target={}) {
     document.querySelectorAll('[data-section]').forEach((button)=>{
       const active = button.dataset.section === section;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', active);
     });
+    byId('overview-section').hidden = section !== 'overview';
+    if (section==='overview') pororoOverview.open(showSection);
     byId('menu-section').hidden = section !== 'menu';
+    if (section==='menu' && !config) loadMenu().catch((error)=>notice(errorMessage(error),'error'));
     byId('members-section').hidden = section !== 'members';
+    if (section==='members' && role==='admin') pororoAccountAdmin.open(roleNames,notice,confirm);
     byId('catalog-section').hidden = section !== 'catalog';
     byId('featured-section').hidden = section !== 'featured';
     if (section === 'catalog' || section === 'featured') pororoCatalogAdmin.open(role, notice, confirm);
@@ -120,7 +146,7 @@
     byId('learning-section').hidden = !learning;
     byId('board-section').hidden = section !== 'board';
     if (learning) pororoLearningAdmin.open(section,role,notice,confirm);
-    if (section==='board') pororoBoardAdmin.open(role,notice,confirm);
+    if (section==='board') pororoBoardAdmin.open(role,notice,confirm,target);
   }
 
   async function loadMenu() {
@@ -208,24 +234,6 @@
     return new Promise((resolve)=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true}));
   }
 
-  async function loadMembers() {
-    const lookup = new FormData(byId('member-search')).get('query').trim();
-    const target = byId('members-list');
-    target.textContent = 'Đang tải danh sách…';
-    try {
-      const members = await pororoApi.rpc('pororo_members',{lookup});
-      target.innerHTML = members.length ? members.map((member)=>`
-        <form class="member-row" data-user="${escape(member.user_id)}">
-          <span>${escape(displayName(member.email) || member.user_id)}${member.user_id===user.id?' · Bạn':''}</span>
-          <label>Vai trò<select name="role" data-current="${escape(member.role)}" ${member.user_id===user.id?'disabled':''}>${Object.entries(roleNames).map(([key,label])=>`<option value="${key}" ${member.role===key?'selected':''}>${label}</option>`).join('')}</select></label>
-          <button class="secondary" disabled>Lưu quyền</button>
-        </form>`).join('') : '<p class="admin-muted">Không tìm thấy tài khoản.</p>';
-    } catch (error) {
-      target.textContent = '';
-      notice(errorMessage(error),'error');
-    }
-  }
-
   async function authAction(form, handler) {
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -241,7 +249,7 @@
       const username = input.get('username').trim().toLowerCase();
       if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return notice('Tên đăng nhập cần từ 3 đến 32 ký tự, gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.','error');
       const {data,error} = await client.auth.signInWithPassword({email:username+authSuffix,password:input.get('password')});
-      if (error) return notice('Không đăng nhập được. Hãy kiểm tra tên đăng nhập và mật khẩu.','error');
+      if (error) return notice(error.code==='user_banned'?'Tài khoản đang bị khóa':'Không đăng nhập được. Hãy kiểm tra tên đăng nhập và mật khẩu.','error');
       signin.reset();
       await openSession(data.session);
     });
@@ -250,12 +258,11 @@
     event.preventDefault();
     authAction(reset,async (input)=>{
       if (input.get('password') !== input.get('confirm')) return notice('Hai ô mật khẩu chưa trùng nhau.','error');
-      const {error} = await client.auth.updateUser({password:input.get('password')});
-      if (error) return notice('Không đổi được mật khẩu. Nếu phiên đăng nhập đã lâu, hãy đăng xuất rồi đăng nhập lại.','error');
+      await pororoApi.manageAccount('change_password',{current:input.get('current'),password:input.get('password')});
       reset.reset();
-      notice('Đã đặt mật khẩu.','success');
-      const {data} = await client.auth.getSession();
-      await openSession(data.session);
+      await client.auth.signOut({scope:'local'});
+      await openSession(null);
+      notice('Đã đổi mật khẩu. Hãy đăng nhập lại.','success');
     });
   });
   byId('change-password').addEventListener('click',()=>{
@@ -270,7 +277,8 @@
     pororoCatalogAdmin.reset();
     pororoLearningAdmin.reset();
     pororoBoardAdmin.reset();
-    byId('members-list').replaceChildren();
+    pororoAccountAdmin.reset();
+    pororoOverview.reset();
     byId('menu-rows').replaceChildren();
     byId('menu-preview').replaceChildren();
     byId('menu-history').replaceChildren();
@@ -317,7 +325,7 @@
   menuRows.addEventListener('dragend',()=>{ draggedId=undefined; });
   byId('preview-audience').addEventListener('change',renderPreview);
   byId('reload-menu').addEventListener('click',async ()=>{
-    if (!identical(draft,config.draft) && !await confirm('Tải bản trên máy chủ','Các thay đổi chưa lưu trong biểu mẫu sẽ bị bỏ.','Tải lại')) return;
+    if (config && !identical(draft,config.draft) && !await confirm('Tải bản trên máy chủ','Các thay đổi chưa lưu trong biểu mẫu sẽ bị bỏ.','Tải lại')) return;
     try { await loadMenu(); notice('Đã tải bản mới nhất.','success'); }
     catch (error) { notice(errorMessage(error),'error'); }
   });
@@ -332,24 +340,7 @@
   });
   document.querySelectorAll('[data-section]').forEach((button)=>button.addEventListener('click',()=>{
     showSection(button.dataset.section);
-    if (button.dataset.section==='members' && role==='admin') loadMembers();
   }));
-  byId('member-search').addEventListener('submit',(event)=>{event.preventDefault();loadMembers();});
-  byId('members-list').addEventListener('change',(event)=>{
-    if (event.target.name==='role') event.target.form.querySelector('button').disabled=event.target.value===event.target.dataset.current;
-  });
-  byId('members-list').addEventListener('submit',async (event)=>{
-    event.preventDefault();
-    const form = event.target;
-    const nextRole = form.elements.role.value;
-    if (!await confirm('Đổi vai trò','Cấp vai trò '+roleNames[nextRole]+' cho '+form.querySelector('span').textContent+'?','Lưu quyền')) return;
-    try {
-      await pororoApi.rpc('pororo_set_role',{target_user:form.dataset.user,next_role:nextRole});
-      await loadMembers();
-      notice('Đã lưu vai trò.','success');
-    } catch (error) { notice(errorMessage(error),'error'); }
-  });
-
   async function initialize() {
     try {
       client = await pororoApi.client();

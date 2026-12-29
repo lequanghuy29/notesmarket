@@ -2,6 +2,7 @@ const pororoApi = (() => {
   const url = 'https://avrrqpftewirllqkbtnl.supabase.co';
   const key = 'sb_publishable_6u6eOn03IKe1rZzvSSHRJg_HKmz3_Pf';
   const storageKey = 'pororo-auth-v1';
+  const usernameSuffix = '@accounts.studyhub-pororo.vercel.app';
   const menuUpdateKey = 'pororo-menu-published';
   const catalogUpdateKey = 'pororo-catalog-published';
   const learningUpdateKey = 'pororo-learning-published';
@@ -27,6 +28,21 @@ const pororoApi = (() => {
     const {data, error} = await (await client()).rpc(name, args);
     if (error) throw error;
     return data;
+  }
+
+  async function manageAccount(action, fields) {
+    const {data,error} = await (await client()).auth.getSession();
+    if (error || !data.session) throw new Error('PORORO_FORBIDDEN');
+    const result = await fetch(url+'/functions/v1/pororo-accounts',{
+      method:'POST',
+      headers:{apikey:key,Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
+      body:JSON.stringify({action,...fields}),
+      cache:'no-store',
+      signal:AbortSignal.timeout(20000)
+    });
+    const content = await result.json().catch(()=>null);
+    if (!result.ok) throw new Error(content?.error || (result.status===401?'PORORO_FORBIDDEN':'PORORO_ACCOUNTS_UNAVAILABLE'));
+    return content;
   }
 
   async function readPublic(name) {
@@ -61,7 +77,7 @@ const pororoApi = (() => {
   }
 
   return {
-    client, rpc, hasSession, resourceFile, saveBlob, resourceBucket, storageKey, menuUpdateKey, catalogUpdateKey, learningUpdateKey, boardUpdateKey,
+    client, rpc, hasSession, manageAccount, usernameSuffix, resourceFile, saveBlob, resourceBucket, storageKey, menuUpdateKey, catalogUpdateKey, learningUpdateKey, boardUpdateKey,
     publicMenu:()=>readPublic('pororo_public_menu'), publicCatalog:()=>readPublic('pororo_public_catalog'),
     publicLearning:()=>readPublic('pororo_public_learning'), publicBoard:()=>readPublic('pororo_public_board'),
     announceMenu:()=>announce(menuUpdateKey), announceCatalog:()=>announce(catalogUpdateKey),
