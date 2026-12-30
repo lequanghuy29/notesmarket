@@ -11,11 +11,37 @@ let progressRequest;
 let progressGeneration = 0;
 let savingProgress = false;
 
+const foundationCourse = {
+  id:'ielts-foundation',
+  content:{
+    title:{vi:'IELTS Foundation',en:'IELTS Foundation'},
+    description:{
+      vi:'Bắt đầu hành trình IELTS với bài học nền tảng cho cả bốn kỹ năng.',
+      en:'Build a foundation in all four IELTS skills.'
+    },
+    level:'Cơ bản',
+    chapters:[{lessons:courseLessons}]
+  }
+};
+const availableCourses = () => learningContent ? liveCourses() : [foundationCourse];
+const courseHref = (course) => course.id==='ielts-foundation' ? ieltsCoursePath : paths.courses+'?course='+encodeURIComponent(course.id);
+const requestedCourse = () => new URLSearchParams(location.search).get('course')
+  ?? (location.pathname.replace(/\/$/,'')===ieltsCoursePath?'ielts-foundation':null);
 function selectedCourse() {
-  const id = new URLSearchParams(location.search).get('course') || 'ielts-foundation';
-  return liveCourses().find((course)=>course.id===id) ?? liveCourses()[0];
+  const id = requestedCourse();
+  return id ? liveCourses().find((course)=>course.id===id) : undefined;
 }
 const courseLessonsFor = (course) => course.content.chapters.flatMap((chapter)=>chapter.lessons);
+function courseCards(courses) {
+  if (!courses.length) return '<p class="empty">'+t('Chưa có khóa học được xuất bản.')+'</p>';
+  return `<div class="student-course-grid">${courses.map((course)=>`<article class="panel student-course">
+    <span class="bubble">${icon('play')}</span>
+    <div><h3><a href="${courseHref(course)}">${esc(localized(course.content.title))}</a></h3>
+      <p>${esc(localized(course.content.description))}</p>
+      <small>${esc(t(course.content.level))} · ${t('{count} bài học',{count:courseLessonsFor(course).length})}</small>
+    </div>
+  </article>`).join('')}</div>`;
+}
 function lessonFor(course) {
   if (activeCourseId!==course.id) {
     activeCourseId=course.id;activeLessonId=undefined;courseShowAll=false;pageState.courseTab='lecture';
@@ -61,22 +87,24 @@ function lessonBody(course,lesson) {
     (done?'<span class="tag">'+t('✓ Đã hoàn thành')+'</span>':featureButton('Đánh dấu hoàn thành','managed-complete','subtle'));
 }
 function learningCoursePage() {
-  if (!learningContent) return coursePage();
+  const id = requestedCourse();
+  if (!id) return banner('Khóa học','Chọn khóa học theo môn và kỹ năng bạn cần trong kỳ học.',pageBanners.courses)+courseCards(availableCourses());
+  if (!learningContent) return id===foundationCourse.id ? coursePage() :
+    banner('Khóa học','Đang tải nội dung khóa học…',pageBanners.courses);
   const course=selectedCourse();
   const art=pageBanners.courses;
-  if (!course) return banner('Khóa học','Chưa có khóa học được xuất bản.',art);
+  if (!course) return banner('Khóa học','Khóa học này hiện không khả dụng.',art)+courseCards(availableCourses());
   const data=course.content;
   const lesson=lessonFor(course);
   const lessons=courseLessonsFor(course);
   const done=courseCompletions(course);
   const count=lessons.filter((step)=>done.has(step.id)).length;
   const percent=Math.round(count/lessons.length*100);
-  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm'],['discussion','Thảo luận']];
+  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm']];
   const related=libraryDocuments().find((item)=>item.id===lesson.resource);
   const material=lesson.locked?lessonBody(course,lesson):related
     ? '<button class="subtle" data-doc="'+related.id+'">'+esc(documentTitle(related))+'</button>' : statusText('Bài học chưa có tài liệu đính kèm.');
-  const details=pageState.courseTab==='lecture'?lessonBody(course,lesson):pageState.courseTab==='materials'?material:
-    '<a class="subtle" href="'+paths.community+'">'+t('Thảo luận trong cộng đồng →')+'</a>';
+  const details=pageState.courseTab==='materials' ? material : lessonBody(course,lesson);
   const selector=liveCourses().length>1?'<label class="learning-select">'+t('Chọn khóa học')+
     '<select id="managed-course">'+liveCourses().map((item)=>'<option value="'+item.id+'" '+(item.id===course.id?'selected':'')+'>'+
     esc(localized(item.content.title))+'</option>').join('')+'</select></label>':'';
@@ -93,7 +121,9 @@ function learningCoursePage() {
     return items?'<h3 class="course-chapter">'+esc(localized(chapter.title))+'</h3>'+items:'';
   }).join('');
   return banner(esc(localized(data.title)),esc(localized(data.description)),art,
-    badgeRow([['quiz',data.level],['play',t('{count} bài học',{count:lessons.length})]])+featureButton('Bắt đầu học →','managed-open'))+
+    badgeRow([['quiz',data.level],['play',t('{count} bài học',{count:lessons.length})]])+
+    '<div class="actions"><a class="secondary" href="'+paths.courses+'">'+t('Tất cả khóa học')+'</a>'+
+    featureButton('Bắt đầu học →','managed-open')+'</div>')+
     '<div class="course-layout"><aside class="panel course-list"><h2>'+t('Nội dung khóa học')+'</h2>'+selector+outline+
     (lessons.length>5?featureButton(courseShowAll?'Thu gọn':'Xem tất cả bài học','managed-toggle','subtle'):'')+'</aside>'+
     '<div class="course-center"><div class="lesson-preview"><img src="'+image('london')+'" alt="'+t('Minh họa London và tháp Big Ben')+
@@ -209,7 +239,7 @@ async function publicLearningRefresh() {
     if (!Array.isArray(next) || version!==progressGeneration || JSON.stringify(next)===JSON.stringify(learningContent))return;
     const chat=$('ai-form')?.elements.message.value;
     learningContent=next;
-    if (route()==='courses' || route()==='quiz' && ['ready','done'].includes(practice.phase) || route()==='ai')render();
+    if (['courses','search'].includes(route()) || route()==='quiz' && ['ready','done'].includes(practice.phase) || route()==='ai')render();
     if (chat!==undefined && $('ai-form')) $('ai-form').elements.message.value=chat;
     refreshCourseProgress();
   } catch { /* Retain the last working learning material. */ }

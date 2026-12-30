@@ -3,6 +3,8 @@ const paths = {
   courses:'/khoa-hoc', community:'/cong-dong', ai:'/hoi-ai', search:'/tim-kiem'
 };
 const ieltsCoursePath = '/khoa-hoc/ielts-foundation';
+const archivedRoutes = {market:'library',qa:'library',community:'home',ai:'courses'};
+const studentRoutes = new Set(['home','library','courses','quiz','search']);
 const pageBanners = {
   home:'hero', library:'banner-library', market:'banner-market', qa:'banner-qa',
   quiz:'banner-quiz', courses:'banner-courses', community:'banner-community', ai:'ai-art'
@@ -14,16 +16,21 @@ const routeForPath = (pathname) => {
   return Object.keys(paths).find((key) => paths[key] === clean) || 'home';
 };
 function migrateLegacyRoute() {
+  const current = routeForPath(location.pathname);
+  if (Object.hasOwn(archivedRoutes,current)) {
+    history.replaceState(history.state,'',paths[archivedRoutes[current]]);
+    return true;
+  }
   if (location.pathname !== '/' || !location.hash) return false;
   const [key, query] = location.hash.slice(1).split('?');
   if (!Object.hasOwn(paths, key)) return false;
-  history.replaceState(history.state, '', paths[key] + (query ? '?' + query : ''));
+  history.replaceState(history.state,'',paths[archivedRoutes[key] ?? key]+(query && !Object.hasOwn(archivedRoutes,key) ? '?'+query : ''));
   return true;
 }
 function updateInternalLinks(parent) {
   parent.querySelectorAll('a[href^="#"]').forEach((link) => {
     const key = link.getAttribute('href').slice(1);
-    if (Object.hasOwn(paths, key)) link.href = paths[key];
+    if (Object.hasOwn(paths,key)) link.href = paths[archivedRoutes[key] ?? key];
   });
 }
 
@@ -49,9 +56,11 @@ const marketSamples = [
   ['writing-kit','Bộ bài luyện IELTS Writing','IELTS','cover-writing','Đức Anh',90000]
 ].map(([id,title,subject,art,seller,price]) => ({id,title,subject,art,seller,price,desc:'Tài liệu mẫu · '+subject,body:'Liên hệ người đăng trong phần trò chuyện để thử luồng nhắn tin.'}));
 let publicCatalog;
-const libraryDocuments = () => publicCatalog?.resources ?? [...librarySamples,...docs.filter((item)=>!item.price)];
+const secondarySchoolSamples = {math:'Chuyên đề Hàm số lớp 12',formula:'Bảng công thức Toán 12'};
+const libraryDocuments = () => (publicCatalog?.resources ?? [...librarySamples,...docs.filter((item)=>!item.price)])
+  .filter((doc)=>secondarySchoolSamples[doc.id]!==doc.title);
 const allDocuments = () => [...libraryDocuments(),...boardListings()];
-const documentGroup = (item) => item.subject === 'Tiếng Anh' ? 'Ngoại ngữ' : subjects.includes(item.subject) ? item.subject : 'Khác';
+const documentGroup = (item) => item.subject === 'Tiếng Anh' ? 'Ngoại ngữ' : subjects.includes(item.subject) || item.subject==='Kỹ năng học tập' ? item.subject : 'Khác';
 
 const starterPosts = [
   {id:'reading-post',name:'HọcBetter',category:'Hỏi đáp',title:'Cách làm bài IELTS Reading dạng True / False / Not Given?',body:'Mình hay phân vân giữa False và Not Given. Các bạn phân biệt hai trường hợp này như thế nào?',tags:['IELTS','Reading']},
@@ -97,15 +106,11 @@ function catalogCards(items, selling) {
 }
 function libraryPage() {
   const items = libraryDocuments();
-  return split(
-    banner('Kho tài liệu','Tìm bài đọc, biểu mẫu và tài liệu ôn tập theo môn học.', pageBanners.library,
-      badgeRow([['book','Tài liệu theo môn'],['save','Lưu để đọc lại'],['people','Tài liệu mẫu']])) +
-    `<div class="page-toolbar">${chips(subjects,pageState.library,'catalog')}<div class="view-buttons"><button class="primary" data-feature="grid" aria-label="${t('Dạng lưới')}" aria-pressed="${!pageState.list}">▦</button><button class="secondary" data-feature="list" aria-label="${t('Dạng danh sách')}" aria-pressed="${pageState.list}">☰</button></div></div>
-    ${catalogCards(items.filter((item) => pageState.library==='Tất cả' || documentGroup(item)===pageState.library),false)}`,
-    sideCard('Nâng cấp tài khoản','crown-art',statusText('Xem quyền lợi học tập dự kiến của StudyHub Pororo.')+`<ul class="check-list"><li>${t('Kho tài liệu chuyên sâu')}</li><li>${t('Đề thi và hướng dẫn ôn tập')}</li><li>${t('Trợ lý học tập')}</li></ul>`+featureButton('Xem quyền lợi →','upgrade'),'side-purple') +
-    sideCard('Tài liệu của bạn','',statusText('Mở lại các tài liệu bạn đã lưu trên trình duyệt.')+`<button class="subtle" data-open="saved">${t('Xem tài liệu đã lưu')}</button>`) +
-    sideCard('Tìm nhanh theo chủ đề','',statusText('Nhập tên tài liệu, môn học hoặc từ khóa vào thanh tìm kiếm.'))
-  );
+  const groups = ['Tất cả',...new Set(items.map(documentGroup))];
+  const selected = groups.includes(pageState.library) ? pageState.library : 'Tất cả';
+  return banner('Tài liệu','Bài đọc, mẫu báo cáo và tài liệu ôn tập cho các môn ở đại học.', pageBanners.library) +
+    `<div class="page-toolbar">${chips(groups,selected,'catalog')}<div class="view-buttons"><button class="primary" data-feature="grid" aria-label="${t('Dạng lưới')}" aria-pressed="${!pageState.list}">▦</button><button class="secondary" data-feature="list" aria-label="${t('Dạng danh sách')}" aria-pressed="${pageState.list}">☰</button></div></div>
+    ${catalogCards(items.filter((item)=>selected==='Tất cả'||documentGroup(item)===selected),false)}`;
 }
 function marketPage() {
   const items = boardListings();
@@ -181,11 +186,10 @@ function coursePage() {
   const done=read('nm-course-done');
   const percent=Math.round(done.length/courseLessons.length*100);
   const lesson=courseLessons[pageState.lesson];
-  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm'],['discussion','Thảo luận']];
-  const details = pageState.courseTab==='lecture'
-    ? `<h3>${esc(t(lesson[0]))}</h3><p>${esc(t(lesson[2]))}</p>${featureButton(done.includes(pageState.lesson)?'✓ Đã hoàn thành':'Đánh dấu hoàn thành','complete-lesson','subtle')}`
-    : pageState.courseTab==='materials'?`<button class="subtle" data-doc="writing-outline">${t('IELTS Writing – Bài mẫu →')}</button>`
-    : `<a class="subtle" href="${paths.community}">${t('Thảo luận trong cộng đồng →')}</a>`;
+  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm']];
+  const details = pageState.courseTab==='materials'
+    ? `<button class="subtle" data-doc="writing-outline">${t('IELTS Writing – Bài mẫu →')}</button>`
+    : `<h3>${esc(t(lesson[0]))}</h3><p>${esc(t(lesson[2]))}</p>${featureButton(done.includes(pageState.lesson)?'✓ Đã hoàn thành':'Đánh dấu hoàn thành','complete-lesson','subtle')}`;
   return banner('IELTS Foundation','Bắt đầu hành trình IELTS với bài học nền tảng cho cả bốn kỹ năng.', pageBanners.courses,
     badgeRow([['quiz','Trình độ cơ bản'],['play','12 bài học']])+featureButton('Bắt đầu học →','open-lesson'))+
     `<div class="course-layout"><aside class="panel course-list"><h2>${t('Nội dung khóa học')}</h2>${courseLessons.slice(0,pageState.allLessons?12:5).map(([title,time],index)=>`
@@ -205,12 +209,11 @@ const readingQuiz = [
   {prompt:'Which source is mentioned?',options:['Coal','Natural gas','Sunlight','Petrol'],correct:2,why:'The first sentence lists sunlight and wind.'},
   {prompt:'Where can renewables make electricity possible?',options:['Only in cities','In remote regions','Only at night','Only at sea'],correct:1,why:'The final sentence refers to remote regions.'}
 ];
-const practice = {subject:'IELTS', skill:'Reading', level:'Trung bình', minutes:15, questions:[], answers:[], index:0, remaining:0, expires:0, phase:'ready', timer:null};
+const practice = {subject:'Tổng hợp', skill:'Reading', level:'Cơ bản', examId:'student-study-practice', minutes:15, questions:[], answers:[], index:0, remaining:0, expires:0, phase:'ready', timer:null};
 function quizPage() {
   const inProgress=['running','paused','grading','grade-error'].includes(practice.phase);
   const managed=Boolean(learningContent);
-  return banner('Thi thử với AI','Luyện đề mẫu, xem điểm và lời giải sau mỗi lượt làm bài.', pageBanners.quiz,
-    badgeRow([['quiz','Đề luyện theo chủ đề'],['play','Có hẹn giờ'],['book','Lời giải chi tiết']]))+
+  return banner('Ôn tập','Luyện theo chủ đề, xem điểm và đọc lời giải sau khi nộp bài.', pageBanners.quiz)+
     `<div class="quiz-layout">
       <section class="panel quiz-settings"><fieldset ${inProgress?'disabled':''}><h2>${t('Tùy chỉnh bài thi')}</h2>
       <h3>${t('Chọn môn học')}</h3>${chips(['IELTS','Toán học','Tổng hợp'],practice.subject,'quiz-subject')}
@@ -219,8 +222,7 @@ function quizPage() {
       ${managed?examSettings():`<label for="quiz-minutes">${t('Thời gian làm bài')}</label><select id="quiz-minutes">${[5,15,30,45,60].map((m)=>`<option value="${m}" ${m===practice.minutes?'selected':''}>${t('{count} phút',{count:m})}</option>`).join('')}</select>`}
       ${!managed || selectedExam()?featureButton('▶ Bắt đầu làm bài','start-test'):''}</fieldset></section>
       <section class="panel quiz-work" id="quiz-work">${quizWorkspace()}</section></div>
-    <div class="quiz-footer">${sideCard('Kết quả gần đây','',recentQuizResults())}
-      ${sideCard('Học cùng Pororo','ai-art',statusText('Thử hỏi về cách ôn thi hoặc tìm tài liệu phù hợp.')+`<a class="subtle" href="${paths.ai}">${t('Mở Hỏi AI →')}</a>`,'side-purple')}</div>`;
+    ${sideCard('Kết quả gần đây','',recentQuizResults())}`;
 }
 function recentQuizResults() {
   const history=read('nm-quiz-results');

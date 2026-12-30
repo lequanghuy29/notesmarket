@@ -1,16 +1,18 @@
 {
   "framework": null,
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/mua-ban-tai-lieu", "destination": "/kho-tai-lieu", "permanent": false },
+    { "source": "/hoi-dap", "destination": "/kho-tai-lieu", "permanent": false },
+    { "source": "/cong-dong", "destination": "/", "permanent": false },
+    { "source": "/hoi-ai", "destination": "/khoa-hoc", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/dang-nhap", "destination": "/admin" },
     { "source": "/kho-tai-lieu", "destination": "/index" },
-    { "source": "/mua-ban-tai-lieu", "destination": "/index" },
-    { "source": "/hoi-dap", "destination": "/index" },
     { "source": "/thi-thu", "destination": "/index" },
     { "source": "/khoa-hoc", "destination": "/index" },
     { "source": "/khoa-hoc/ielts-foundation", "destination": "/index" },
-    { "source": "/cong-dong", "destination": "/index" },
-    { "source": "/hoi-ai", "destination": "/index" },
     { "source": "/tim-kiem", "destination": "/index" }
   ]
 }

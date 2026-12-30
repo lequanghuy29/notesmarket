@@ -14,9 +14,10 @@ const icons = {
 };
 const icon = (name) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + icons[name] + '</svg>';
 const sections = [
-  ['home','Trang chủ','home'], ['library','Kho tài liệu','book'], ['market','Mua bán tài liệu','cart'],
-  ['qa','Hỏi đáp','chat'], ['quiz','Thi thử với AI','quiz'], ['courses','Khóa học','play'], ['community','Cộng đồng','people'], ['ai','Hỏi AI','spark']
+  ['home','Trang chủ','home'], ['library','Tài liệu','book'],
+  ['courses','Khóa học','play'], ['quiz','Ôn tập','quiz']
 ];
+const defaultStudentLabels = {library:'Kho tài liệu',quiz:'Thi thử với AI'};
 const docs = [
   {id:'ielts', title:'IELTS Writing Task 2', subject:'Tiếng Anh', art:'english', price:0, desc:'Lập dàn ý, chọn ví dụ và tự kiểm tra một bài luận dạng Opinion.', body:'Mở bài: diễn đạt lại đề và nêu quan điểm. Thân bài: mỗi đoạn trình bày một luận điểm, giải thích và đưa ví dụ. Kết bài: nhắc lại quan điểm và tóm tắt hai luận điểm. Bài tập: Lập dàn ý cho đề “Schools should teach financial literacy. To what extent do you agree?”'},
   {id:'marketing', title:'Digital Marketing căn bản', subject:'Marketing', art:'marketing', price:0, desc:'Từ nghiên cứu khách hàng đến đo lường hiệu quả chiến dịch.', body:'Xác định khách hàng mục tiêu, mục tiêu chiến dịch và kênh tiếp cận. Giả sử bạn có 1.000 lượt hiển thị và 40 lượt nhấp. CTR là 40 / 1.000 × 100% = 4%. Bài tập: đề xuất hai nội dung để thử nghiệm cho cùng một đối tượng.'},
@@ -67,7 +68,6 @@ const documentDescription = (doc) => {
 };
 const questionTitle = (question) => initialQuestions.includes(question) ? t(question.title) : question.title;
 const image = (name) => '/assets/' + name + '.webp';
-let filter = 'Tất cả';
 let quizIndex = 0;
 let answers = [];
 let toastTimer;
@@ -75,43 +75,39 @@ let lastTrigger;
 let renderedAddress;
 let pageAnimation;
 const warmedArt = new Set();
-const localPages = new Set([...Object.values(paths), ieltsCoursePath]);
+const localPages = new Set([...Array.from(studentRoutes,(id)=>paths[id]),ieltsCoursePath]);
 
 function card(doc) {
   return '<article class="card"><button class="card-main" data-doc="'+doc.id+'"><img src="'+image(doc.art)+'" alt="" loading="lazy"><div class="card-copy"><span class="tag">'+esc(t(doc.subject))+'</span><h3>'+esc(documentTitle(doc))+'</h3><p>'+(doc.price ? money(doc.price)+' · '+t('Giá mẫu') : t('Miễn phí'))+'</p></div></button><button class="bookmark" data-save="'+doc.id+'" aria-label="'+esc(t('Lưu {title}',{title:documentTitle(doc)}))+'" aria-pressed="'+saved.has(doc.id)+'">'+icon('save')+'</button></article>';
 }
 const cards = (items) => items.length ? '<div class="cards">'+items.map(card).join('')+'</div>' : '<p class="empty">'+t('Chưa có tài liệu phù hợp.')+'</p>';
-function questionList(items) {
-  return '<ul class="questions">'+items.map(q=>'<li><button class="question" data-question="'+esc(q.id)+'"><span class="avatar" aria-hidden="true">?</span>'+esc(questionTitle(q))+'</button></li>').join('')+'</ul>';
-}
 function heading(title, symbol, route) {
   return '<div class="panel-heading"><h2>'+icon(symbol)+t(title)+'</h2>'+(route?'<a class="text-link" href="#'+route+'">'+t('Xem tất cả →')+'</a>':'')+'</div>';
 }
-function libraryPanel() {
-  const featured = publicCatalog
-    ? publicCatalog.featured.map((id)=>publicCatalog.resources.find((item)=>item.id===id)).filter(Boolean)
-    : docs.filter((item)=>!item.price);
-  const options=[...new Set(['Tất cả','Tiếng Anh','Marketing','Toán học','Kỹ năng học tập',...featured.map((item)=>item.subject)])];
-  if (!options.includes(filter)) filter = 'Tất cả';
-  const items = featured.filter(d => filter === 'Tất cả' || d.subject === filter);
-  return '<div class="filters" aria-label="'+t('Lọc môn học')+'">'+options.map(o=>'<button class="filter '+(filter===o?'active':'')+'" data-filter="'+esc(o)+'" aria-pressed="'+(filter===o)+'">'+esc(t(o))+'</button>').join('')+'</div>'+cards(items);
-}
 function home() {
-  const stats=[[docs.length,'Tài liệu mẫu','book'],[questions.length,'Câu hỏi','chat'],[quiz.length,'Câu thi thử','quiz'],[3,'Chủ đề khóa học','play']];
-  const marketItems = publicBoard?boardListings().slice(0,3):docs.filter(d=>d.price);
-  const market = marketItems.map(d=>'<button class="market-row" data-doc="'+d.id+'"><img src="'+image(d.art)+'" alt=""><span>'+esc(documentTitle(d))+'</span><strong>'+money(d.price)+'</strong></button>').join('');
-  const quickQuestions = publicBoard?'<ul class="questions">'+boardPosts(false).slice(0,3).map((post)=>'<li><button class="question" data-post="'+post.id+'">'+
-    '<span class="avatar" aria-hidden="true">?</span>'+esc(postTitle(post))+'</button></li>').join('')+'</ul>':questionList(questions.slice(0,3));
-  return '<section class="hero"><img class="hero-art" src="'+image(pageBanners.home)+'" fetchpriority="high" alt="'+t('Robot StudyHub Pororo đọc sách')+'"><div class="hero-copy"><h1>'+t('Học thông minh hơn,')+'<br>'+t('tiến xa cùng')+' <em>StudyHub Pororo.</em></h1><p>'+t('Tìm tài liệu, luyện đề và trao đổi cùng cộng đồng học tập.')+'</p><div class="actions"><a class="primary" href="#library">'+t('Khám phá tài liệu →')+'</a><button class="secondary" data-open="about">'+t('Tìm hiểu thêm')+'</button></div></div></section>'+
-    '<div class="stats">'+stats.map(([n,label,symbol])=>'<div class="stat"><span class="bubble">'+icon(symbol)+'</span><div><strong>'+n+'</strong><small>'+t(label)+'</small></div></div>').join('')+'</div>'+
-    '<div class="dashboard"><div class="panels"><section class="panel">'+heading('Kho tài liệu','book','library')+'<div id="library-panel">'+libraryPanel()+'</div></section>'+
-    '<div class="pair"><section class="panel">'+heading('Hỏi đáp nhanh','chat','qa')+quickQuestions+
-    (publicBoard?'<a class="subtle" href="'+paths.qa+'">'+t('Mở Hỏi đáp →')+'</a>':'<button class="subtle" data-open="ask">'+t('Đặt câu hỏi →')+'</button>')+'</section>'+
-    '<section class="panel">'+heading('Mua bán tài liệu','cart','market')+'<div class="mini-market">'+market+'</div></section></div>'+
-    '<div class="pair"><section class="panel feature"><img src="'+image('study')+'" alt="" loading="lazy">'+heading('Thi thử','quiz')+'<p>'+t('Chọn đề luyện và xem lời giải.')+'</p><a class="primary" href="'+paths.quiz+'">'+t('Bắt đầu thi thử →')+'</a></section>'+
-    '<section class="panel">'+heading('Cộng đồng học tập','people')+'<p class="section-intro">'+t('Chia sẻ mẹo ôn thi và trao đổi câu hỏi.')+'</p><a class="subtle" href="#community">'+t('Vào cộng đồng →')+'</a></section></div></div>'+
-    '<aside class="panel assistant"><div class="assistant-top"><img src="'+image('assistant')+'" alt=""><h2>'+t('Trợ lý học tập')+'</h2><p>'+t('Chọn một tác vụ có sẵn')+'</p></div><div class="assistant-body">'+prompts.map(([label,symbol],index)=>'<button class="assistant-action" data-prompt="'+index+'">'+icon(symbol)+t(label)+'</button>').join('')+
-    '<a class="subtle" href="'+paths.ai+'">'+t('Mở Hỏi AI →')+'</a></div></aside></div>';
+  const documents = libraryDocuments();
+  const featured = publicCatalog
+    ? publicCatalog.featured.map((id)=>documents.find((doc)=>doc.id===id)).filter(Boolean)
+    : documents.slice(0,3);
+  const links = [
+    ['courses','play','Khóa học','Học theo từng bài và theo dõi tiến độ.','Vào khóa học'],
+    ['quiz','quiz','Ôn tập','Làm bài luyện tập, xem điểm và đọc lời giải.','Bắt đầu ôn tập']
+  ];
+  return `<section class="hero">
+    <img class="hero-art" src="${image(pageBanners.home)}" fetchpriority="high" alt="${t('Robot StudyHub Pororo đọc sách')}">
+    <div class="hero-copy"><h1>${t('Góc học tập')}<br><em>${t('dành cho sinh viên')}</em></h1>
+      <p>${t('Tìm học liệu theo môn, học theo từng bài và ôn tập trước kỳ thi.')}</p>
+      <div class="actions"><a class="primary" href="${paths.library}">${t('Khám phá tài liệu →')}</a><a class="secondary" href="${paths.courses}">${t('Xem khóa học')}</a></div>
+    </div>
+  </section>
+  <div class="student-home">
+    <section class="panel">${heading('Tài liệu nổi bật','book','library')}${cards(featured)}</section>
+    <div class="student-actions">${links.map(([key,symbol,title,description,label])=>`<section class="panel">
+      <h2>${icon(symbol)}${t(title)}</h2>
+      <p class="section-intro">${t(description)}</p>
+      <a href="${paths[key]}" class="subtle">${t(label)} <span aria-hidden="true">→</span></a>
+    </section>`).join('')}</div>
+  </div>`;
 }
 const route = () => routeForPath(location.pathname);
 const searchTerm = () => new URLSearchParams(location.search).get('q') || '';
@@ -119,15 +115,20 @@ function page(title, intro, content) {
   return '<div class="page-grid"><section class="panel section-banner"><h1 class="section-title">'+t(title)+'</h1><p class="section-intro">'+intro+'</p></section><section class="panel">'+content+'</section></div>';
 }
 function searchPage(term) {
-  const query = normalize(term);
-  const matches = (...fields) => fields.some((field)=>normalize(field).includes(query));
-  const resources = term ? allDocuments().filter((d)=>matches(d.title,documentTitle(d),d.subject,t(d.subject),d.desc,
-    documentDescription(d),d.seller||'',d.content?.en.title||'',d.content?.en.description||'')) : [];
-  const found = term ? questions.filter((q)=>(!publicBoard || q.id.startsWith('local-')) && matches(q.title,questionTitle(q))) : [];
-  const posts = term ? searchablePosts().filter((post)=>!post.id.startsWith('local-') && matches(post.title,postTitle(post),post.category,t(post.category))) : [];
-  const content = cards(resources)+(found.length?'<div class="large-list"><h2>'+t('Câu hỏi')+'</h2>'+questionList(found)+'</div>':'')+
-    (posts.length?'<div class="post-feed">'+posts.map((post)=>postCard(post,true)).join('')+'</div>':'');
-  return page('Kết quả tìm kiếm',esc(term?t('Từ khóa “{query}”',{query:term}):t('Nhập từ khóa để tìm tài liệu và câu hỏi.')),content);
+  const query = normalize(term.trim());
+  const matches = (...fields) => fields.some((field)=>typeof field==='string' && normalize(field).includes(query));
+  const resources = query ? libraryDocuments().filter((doc)=>matches(
+    doc.title,documentTitle(doc),doc.subject,t(doc.subject),doc.desc,documentDescription(doc),doc.content?.en.title,doc.content?.en.description
+  )) : [];
+  const courses = query ? availableCourses().filter(({content})=>matches(
+    content.title.vi,content.title.en,content.description.vi,content.description.en
+  )) : [];
+  const results = [
+    resources.length ? `<section><h2>${t('Tài liệu')}</h2>${cards(resources)}</section>` : '',
+    courses.length ? `<section><h2>${t('Khóa học')}</h2>${courseCards(courses)}</section>` : ''
+  ].join('');
+  return page('Kết quả tìm kiếm',esc(query?t('Từ khóa “{query}”',{query:term}):t('Nhập từ khóa để tìm tài liệu và khóa học.')),
+    results ? `<div class="student-search-results">${results}</div>` : query ? `<p class="empty">${t('Chưa tìm thấy tài liệu hoặc khóa học phù hợp.')}</p>` : '');
 }
 function updatePageChrome(current, term) {
   const address = location.pathname + location.search;
@@ -155,7 +156,10 @@ let navigationItems;
 function drawNavigation(items) {
   navigationItems = items;
   const links = items.filter(({id,icon:name})=>sections.some(([key])=>key===id) && Object.hasOwn(icons,name));
-  const html = links.map(({id,label,icon:name})=>'<a class="nav-link" href="'+paths[id]+'">'+icon(name)+esc(t(label))+'</a>').join('');
+  const html = links.map(({id,label,icon:name})=>{
+    const canonical = defaultStudentLabels[id]===label ? sections.find(([key])=>key===id)[1] : label;
+    return '<a class="nav-link" href="'+paths[id]+'">'+icon(name)+esc(t(canonical))+'</a>';
+  }).join('');
   if (html === drawnNavigation) return;
   drawnNavigation = html;
   $('nav').innerHTML = html;
@@ -166,7 +170,7 @@ function updateAccountLink() {
 }
 function updateLanguageChrome() {
   siteLanguage.update();
-  document.querySelector('meta[name="description"]').content = t('StudyHub Pororo — tìm tài liệu, luyện thi và học cùng cộng đồng.');
+  document.querySelector('meta[name="description"]').content = t('StudyHub Pororo — tài liệu, khóa học và bài ôn tập dành cho sinh viên.');
   updateAccountLink();
   toggleMenu($('sidebar').classList.contains('open'));
 }
@@ -185,14 +189,14 @@ async function refreshNavigation() {
 function render() {
   const current=route(), term=searchTerm();
   updatePageChrome(current, term);
-  $('main').innerHTML = Object.hasOwn(richPages,current) ? richPages[current]() : current==='search' ? searchPage(term) : home();
+  $('main').innerHTML = studentRoutes.has(current) && Object.hasOwn(richPages,current) ? richPages[current]() : current==='search' ? searchPage(term) : home();
   updateInternalLinks($('main'));
   updateSavedCount();
 }
 function updateSavedCount() {
   $('saved-count').textContent=saved.size;
-  const label = saved.size===1 && siteLanguage.get()==='en' ? 'Đã lưu một tài liệu' : 'Đã lưu {count} tài liệu';
-  $('collection').setAttribute('aria-label',t(label,{count:saved.size}));
+  const label = count===1 && siteLanguage.get()==='en' ? 'Đã lưu một tài liệu' : 'Đã lưu {count} tài liệu';
+  $('collection').setAttribute('aria-label',t(label,{count}));
 }
 function internalDestination(link) {
   if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
@@ -218,7 +222,7 @@ function showDestination(resetScroll) {
   toggleMenu(false);
   render();
   if (route()==='courses') refreshCourseProgress();
-  if (route()==='market') publicBoardRefresh();
+
   if (resetScroll) window.scrollTo(0, 0);
   const main = $('main');
   const title = main.querySelector('h1');
@@ -289,7 +293,7 @@ function showQuiz() {
     item.options.map((o,i)=>'<button class="secondary choice" data-answer="'+i+'">'+esc(t(o))+'</button>').join(''));
 }
 function showSaved() {
-  dialog(t('Tài liệu đã lưu'),cards(allDocuments().filter(d=>saved.has(d.id))));
+  dialog(t('Tài liệu đã lưu'),cards(libraryDocuments().filter(d=>saved.has(d.id))));
 }
 function toast(message) {
   clearTimeout(toastTimer);
@@ -319,7 +323,7 @@ document.addEventListener('click',(event)=>{
   }
   const button=event.target.closest('button');
   if (!button) return;
-  const {doc,save,question,filter:subject,open:action,answer,prompt,download}=button.dataset;
+  const {doc,save,question,open:action,answer,prompt,download}=button.dataset;
   if (siteLanguage.set(button.dataset.language)) {
     const searchDraft = $('query').value;
     const chatDraft = $('ai-form')?.elements.message.value;
@@ -337,7 +341,6 @@ document.addEventListener('click',(event)=>{
   if (action) open(action);
   if (doc) showDoc(allDocuments().find(d=>d.id===doc));
   if (question) {const q=questions.find(item=>item.id===question); if(q) dialog(questionTitle(q),'<p>'+esc(t(q.answer))+'</p>');}
-  if (subject) {filter=subject; $('library-panel').innerHTML=libraryPanel(); [...$('library-panel').querySelectorAll('[data-filter]')].find(b=>b.dataset.filter===subject)?.focus();}
   if (save) {
     if (saved.has(save)) saved.delete(save); else saved.add(save);
     const persistent=write('nm-saved',[...saved]);
@@ -383,6 +386,7 @@ $('dialog').addEventListener('click',(event)=>{
 });
 $('dialog').addEventListener('close',()=>{if(lastTrigger?.isConnected) lastTrigger.focus({preventScroll:true});});
 window.addEventListener('popstate',()=> {
+  migrateLegacyRoute();
   if (renderedAddress !== location.pathname + location.search) showDestination(false);
 });
 window.addEventListener('hashchange',()=> {
@@ -397,7 +401,7 @@ if (!navigator.connection?.saveData && !navigator.connection?.effectiveType?.end
   document.addEventListener('focusin', warmFromLink);
   if (!navigator.connection?.effectiveType || navigator.connection.effectiveType === '4g') {
     window.addEventListener('load', () => {
-      const warmBanners = () => Object.keys(pageBanners).forEach(warmPageArt);
+      const warmBanners = () => studentRoutes.forEach(warmPageArt);
       if (window.requestIdleCallback) window.requestIdleCallback(warmBanners, {timeout:2000});
       else window.setTimeout(warmBanners, 500);
     }, {once:true});
@@ -428,7 +432,6 @@ function refreshPublicData() {
   refreshNavigation();
   refreshCatalog();
   publicLearningRefresh();
-  publicBoardRefresh();
   refreshCourseProgress();
 }
 document.addEventListener('visibilitychange', refreshPublicData);
@@ -445,10 +448,8 @@ window.addEventListener('storage',(event)=>{
       render();
     }
     publicLearningRefresh();
-    publicBoardRefresh();
   }
   if (event.key === pororoApi.learningUpdateKey) publicLearningRefresh();
-  if (event.key === pororoApi.boardUpdateKey) publicBoardRefresh();
 });
 window.setInterval(refreshPublicData, 30000);
 $('search-icon').innerHTML=icon('search');

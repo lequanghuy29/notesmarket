@@ -35,6 +35,17 @@ body { background: radial-gradient(ellipse at 25% 0, #eae3ff 0, transparent 35re
 .language-switch button[aria-pressed="true"] { color: #fff; background: var(--purple); }
 .language-switch button:hover:not([aria-pressed="true"]) { color: var(--purple); background: var(--soft-surface); }
 .top-actions .icon-button { background: var(--soft-surface); color: var(--purple); min-width: 35px; min-height: 35px; }
+.student-home,.student-search-results { display: grid; gap: 15px; }
+.student-actions,.student-course-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+.student-actions h2 { display: flex; align-items: center; gap: 8px; }
+.student-actions h2 svg,.student-course a:hover { color: var(--purple); }
+.student-course { display: flex; align-items: flex-start; gap: 12px; }
+.student-course h3 { font-size: 16px; line-height: 1.35; }
+.student-course a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.student-course p { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.student-course small { color: var(--muted); }
+.student-search-results h2 { margin-bottom: 8px; }
+@media (max-width:600px) { .student-actions,.student-course-grid { grid-template-columns: minmax(0,1fr); } }
 .primary { background: var(--primary-gradient); border-radius: 22px; }
 .primary:hover { background: linear-gradient(115deg, #4722bd, #7549db); }
 .secondary,.subtle { border-radius: 20px; }
