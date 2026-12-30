@@ -3,8 +3,6 @@ const paths = {
   courses:'/khoa-hoc', community:'/cong-dong', ai:'/hoi-ai', search:'/tim-kiem'
 };
 const ieltsCoursePath = '/khoa-hoc/ielts-foundation';
-const archivedRoutes = {market:'library',qa:'library',community:'home',ai:'courses'};
-const studentRoutes = new Set(['home','library','courses','quiz','search']);
 const pageBanners = {
   home:'hero', library:'banner-library', market:'banner-market', qa:'banner-qa',
   quiz:'banner-quiz', courses:'banner-courses', community:'banner-community', ai:'ai-art'
@@ -16,21 +14,16 @@ const routeForPath = (pathname) => {
   return Object.keys(paths).find((key) => paths[key] === clean) || 'home';
 };
 function migrateLegacyRoute() {
-  const current = routeForPath(location.pathname);
-  if (Object.hasOwn(archivedRoutes,current)) {
-    history.replaceState(history.state,'',paths[archivedRoutes[current]]);
-    return true;
-  }
   if (location.pathname !== '/' || !location.hash) return false;
   const [key, query] = location.hash.slice(1).split('?');
   if (!Object.hasOwn(paths, key)) return false;
-  history.replaceState(history.state,'',paths[archivedRoutes[key] ?? key]+(query && !Object.hasOwn(archivedRoutes,key) ? '?'+query : ''));
+  history.replaceState(history.state,'',paths[key]+(query?'?'+query:''));
   return true;
 }
 function updateInternalLinks(parent) {
   parent.querySelectorAll('a[href^="#"]').forEach((link) => {
     const key = link.getAttribute('href').slice(1);
-    if (Object.hasOwn(paths,key)) link.href = paths[archivedRoutes[key] ?? key];
+    if (Object.hasOwn(paths,key)) link.href = paths[key];
   });
 }
 
@@ -56,9 +49,8 @@ const marketSamples = [
   ['writing-kit','Bộ bài luyện IELTS Writing','IELTS','cover-writing','Đức Anh',90000]
 ].map(([id,title,subject,art,seller,price]) => ({id,title,subject,art,seller,price,desc:'Tài liệu mẫu · '+subject,body:'Liên hệ người đăng trong phần trò chuyện để thử luồng nhắn tin.'}));
 let publicCatalog;
-const secondarySchoolSamples = {math:'Chuyên đề Hàm số lớp 12',formula:'Bảng công thức Toán 12'};
 const libraryDocuments = () => (publicCatalog?.resources ?? [...librarySamples,...docs.filter((item)=>!item.price)])
-  .filter((doc)=>secondarySchoolSamples[doc.id]!==doc.title);
+  .filter((doc)=>!schoolLevelTopic(doc.title,doc.content?.en?.title));
 const allDocuments = () => [...libraryDocuments(),...boardListings()];
 const documentGroup = (item) => item.subject === 'Tiếng Anh' ? 'Ngoại ngữ' : subjects.includes(item.subject) || item.subject==='Kỹ năng học tập' ? item.subject : 'Khác';
 
@@ -116,20 +108,20 @@ function marketPage() {
   const items = boardListings();
   const filtered = items.filter((item) => pageState.market==='Tất cả' || documentGroup(item)===pageState.market);
   if (pageState.sort !== 'default') filtered.sort((a,b) => pageState.sort==='low' ? a.price-b.price : b.price-a.price);
-  return split(banner('Mua bán tài liệu','Khám phá tài liệu học tập và trao đổi với người đăng.', pageBanners.market,
+  return split(banner('Mua bán tài liệu','Tìm giáo trình, ghi chú học phần và học liệu đại học do sinh viên chia sẻ.', pageBanners.market,
       badgeRow([['book','Nhiều chủ đề'],['chat','Trao đổi trực tiếp']])+featureButton('Đăng bán tài liệu +','sell'))+
     `<div class="page-toolbar">${chips(subjects,pageState.market,'catalog')}${publicBoard?boardSubmissionButton():''}<select id="market-sort" aria-label="${t('Sắp xếp tài liệu')}"><option value="default">${t('Đề xuất')}</option><option value="low" ${pageState.sort==='low'?'selected':''}>${t('Giá thấp đến cao')}</option><option value="high" ${pageState.sort==='high'?'selected':''}>${t('Giá cao đến thấp')}</option></select></div>${catalogCards(filtered,true)}`,
     sideCard('Trò chuyện','',`<div class="side-label">${t(sellerInbox.length?'Tin nhắn':'Tin nhắn · Bản mẫu')}</div><div class="inbox-list">${marketInbox() || miniConversations.map(([name,text],index)=>`<button data-inbox="${index}">${avatar(name)}<span><strong>${name}</strong><small>${t(text)}</small></span></button>`).join('')}</div><img class="inbox-art" src="${image('chat-art')}" alt="" loading="lazy">${statusText('Chọn người bán để thử gửi tin nhắn trên trình duyệt này.')}`,'inbox-panel'));
 }
 const localPosts = () => read('nm-posts');
 function allPosts(community) {
-  const mine = localPosts().filter((post) => community || post.category!=='Review khóa học');
-  const old = questions.filter((question) => question.id.startsWith('local-')).map((question) => ({
+  const mine = localPosts().filter((post)=>(community || post.category!=='Review khóa học') && !schoolLevelTopic(post.title,...(post.tags??[])));
+  const old = questions.filter((question)=>question.id.startsWith('local-') && !schoolLevelTopic(question.title)).map((question) => ({
     id:question.id,name:'Bạn',category:'Hỏi đáp',title:question.title,body:question.answer,tags:['Hỏi đáp']
   }));
   if (publicBoard) return [...mine,...old,...boardPosts(community)];
   const order = community ? [3,4,5,6,0,1,2] : [0,1,2,4,5,3];
-  return [...mine,...old,...order.map((index) => starterPosts[index])];
+  return [...mine,...old,...order.map((index)=>starterPosts[index]).filter((post)=>!schoolLevelTopic(post.title,...post.tags))];
 }
 function searchablePosts() {
   const posts=new Map();
@@ -142,14 +134,14 @@ function discussionPage(community) {
   const selection=items.filter((post) => pageState[key]==='Tất cả' || pageState[key]===post.category);
   if (pageState[key+'Sort']==='discussed') selection.sort((a,b) => read('nm-replies-'+b.id).length-read('nm-replies-'+a.id).length);
   const lead = community
-    ? banner('Cộng đồng StudyHub Pororo','Chia sẻ tài liệu, trao đổi cách học và kết nối cùng người học khác.', pageBanners.community,
+    ? banner('Cộng đồng sinh viên','Chia sẻ tài liệu, kinh nghiệm làm đồ án và cách học ở đại học.', pageBanners.community,
       badgeRow([['people','Thảo luận theo chủ đề'],['chat','Chia sẻ kinh nghiệm']]))
-    : banner('Hỏi đáp cùng cộng đồng','Đặt câu hỏi, chia sẻ tài liệu và trao đổi kiến thức.', pageBanners.qa,
+    : banner('Hỏi đáp cùng cộng đồng','Trao đổi về bài tập học phần, báo cáo và đồ án đại học.', pageBanners.qa,
       `<div class="actions">${featureButton('Đặt câu hỏi ngay →','ask-post')}${featureButton('Chia sẻ một tài liệu','share-post','secondary')}</div>`);
   const feed = `<div class="page-toolbar">${chips(community?postFilters:postFilters.slice(0,-1),pageState[key],'post-filter')}
     ${publicBoard?boardSubmissionButton():''}${community?featureButton('Đăng bài mới +','new-post'):`<select id="discussion-sort" aria-label="${t('Sắp xếp thảo luận')}"><option value="recent">${t('Mới nhất')}</option><option value="discussed" ${pageState[key+'Sort']==='discussed'?'selected':''}>${t('Nhiều trả lời')}</option></select>`}</div>
     <div class="post-feed">${selection.length?selection.map((post) => postCard(post,community)).join(''):`<div class="panel empty">${t('Chưa có bài trong chủ đề này.')}</div>`}</div>`;
-  const topics = sideCard('Chủ đề đang thảo luận','',`<ol class="topic-list">${(publicBoard?items:starterPosts).slice(0,5).map((post)=>`<li><button data-post="${post.id}">${esc(postTitle(post))}</button></li>`).join('')}</ol>`);
+  const topics = sideCard('Chủ đề đang thảo luận','',`<ol class="topic-list">${items.slice(0,5).map((post)=>`<li><button data-post="${post.id}">${esc(postTitle(post))}</button></li>`).join('')}</ol>`);
   const prompt = community ? sideCard('Tham gia cộng đồng','chat-art',statusText('Chia sẻ câu hỏi hoặc mẹo học của bạn.')+featureButton('Đăng bài ngay →','new-post'),'side-purple') :
     sideCard('Trợ lý học tập','ai-art',statusText('Thử các gợi ý học tập có sẵn trong Pororo.')+`<a class="primary" href="${paths.ai}">${t('Mở Hỏi AI →')}</a>`,'side-purple');
   return community ? lead+split(feed,topics+prompt) : split(lead+feed,topics+prompt);
@@ -182,12 +174,16 @@ const courseLessons = [
   ['Thi thử theo thời gian','20 phút','Đặt thời gian làm bài và đánh dấu những câu cần quay lại.'],
   ['Lập kế hoạch ôn tập','12 phút','Chọn một mục tiêu cho mỗi tuần và theo dõi các lỗi lặp lại.']
 ];
+function courseDiscussion() {
+  return statusText('Trao đổi về bài tập học phần, báo cáo và đồ án đại học.')+
+    `<a class="secondary" href="${paths.community}">${t('Vào cộng đồng')}</a>`;
+}
 function coursePage() {
   const done=read('nm-course-done');
   const percent=Math.round(done.length/courseLessons.length*100);
   const lesson=courseLessons[pageState.lesson];
-  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm']];
-  const details = pageState.courseTab==='materials'
+  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm'],['discussion','Thảo luận']];
+  const details = pageState.courseTab==='discussion' ? courseDiscussion() : pageState.courseTab==='materials'
     ? `<button class="subtle" data-doc="writing-outline">${t('IELTS Writing – Bài mẫu →')}</button>`
     : `<h3>${esc(t(lesson[0]))}</h3><p>${esc(t(lesson[2]))}</p>${featureButton(done.includes(pageState.lesson)?'✓ Đã hoàn thành':'Đánh dấu hoàn thành','complete-lesson','subtle')}`;
   return banner('IELTS Foundation','Bắt đầu hành trình IELTS với bài học nền tảng cho cả bốn kỹ năng.', pageBanners.courses,
@@ -222,7 +218,9 @@ function quizPage() {
       ${managed?examSettings():`<label for="quiz-minutes">${t('Thời gian làm bài')}</label><select id="quiz-minutes">${[5,15,30,45,60].map((m)=>`<option value="${m}" ${m===practice.minutes?'selected':''}>${t('{count} phút',{count:m})}</option>`).join('')}</select>`}
       ${!managed || selectedExam()?featureButton('▶ Bắt đầu làm bài','start-test'):''}</fieldset></section>
       <section class="panel quiz-work" id="quiz-work">${quizWorkspace()}</section></div>
-    ${sideCard('Kết quả gần đây','',recentQuizResults())}`;
+    <div class="quiz-layout">${sideCard('Kết quả gần đây','',recentQuizResults())}
+    ${sideCard('Học cùng Pororo','ai-art',statusText('Thử hỏi về cách ôn thi hoặc tìm tài liệu phù hợp.')+
+      `<a class="secondary" href="${paths.ai}">${t('Mở Hỏi AI →')}</a>`,'side-purple')}</div>`;
 }
 function recentQuizResults() {
   const history=read('nm-quiz-results');
@@ -288,7 +286,7 @@ const aiPrompts = [
   ['Viết đoạn văn mẫu','Ví dụ: Public transport benefits cities in two ways. It reduces the number of private cars on the road and makes daily travel more affordable for commuters.']
 ];
 const sampleAnswers = [
-  {tokens:['tam giac','triangle'], answer:'Diện tích tam giác bằng đáy nhân chiều cao tương ứng rồi chia 2.'},
+  {tokens:['trich dan','cite','citation','paraphrase'], answer:'Có. Nếu bạn sử dụng ý tưởng hoặc số liệu từ một nguồn, hãy ghi nguồn ngay cả khi đã diễn đạt lại bằng lời của mình.'},
   {tokens:['speaking'], answer:'Chọn một chủ đề Part 1, trả lời trong hai đến ba câu rồi thu âm để nghe lại.'},
   {tokens:['dao ham','ham so','derivative','function'], answer:'Với f(x) = x² − 4x + 3, đạo hàm là f′(x) = 2x − 4.'}
 ];
@@ -306,7 +304,7 @@ function assistantPage() {
     <div class="chat-suggestions"><h3>${icon('spark')} ${t('Gợi ý câu hỏi nhanh')}</h3><div class="chips">${suggestions}</div></div>
     ${savedChat.map((entry)=>`<div class="chat-turn is-user"><div>${esc(entry.suggested?localized(entry.question):entry.question)}</div></div><div class="chat-turn"><img src="${image('ai-art')}" alt=""><div>${esc(localized(entry.answer))}${entry.resource && libraryDocuments().some((doc)=>doc.id===entry.resource)?`<p><button class="subtle" data-doc="${esc(entry.resource)}">${t('Xem tài liệu')}</button></p>`:''}${entry.link?`<p><a class="text-link" href="${paths[entry.link]}">${t(entry.link==='quiz'?'Mở đề thi thử →':'Mở kho tài liệu →')}</a></p>`:''}</div></div>`).join('')}
     </div><form id="ai-form" class="chat-form"><input name="message" placeholder="${t('Nhập câu hỏi của bạn tại đây…')}" aria-label="${t('Câu hỏi cho Pororo')}" required maxlength="600"><button class="primary" aria-label="${t('Gửi câu hỏi')}">${icon('send')}</button></form></section>`;
-  return split(banner('Hỏi AI – Trợ lý học tập của bạn','Thử gợi ý tài liệu, giải thích kiến thức và luyện đề với Pororo.', pageBanners.ai,
+  return split(banner('Hỏi AI – Trợ lý học tập của bạn','Hỏi về học phần, cách viết báo cáo hoặc tìm tài liệu ôn tập cùng Pororo.', pageBanners.ai,
       badgeRow([['spark','Giải thích kiến thức'],['book','Gợi ý học tập'],['quiz','Đề thi thử']]))+chat,
     sideCard('Các tính năng nổi bật','',`<div class="assistant-shortcuts"><a href="${paths.quiz}">${icon('quiz')} ${t('Luyện đề thử →')}</a><a href="${paths.library}">${icon('book')} ${t('Tìm tài liệu →')}</a>${configuredShortcuts}</div>`)+
     sideCard('Trợ lý học tập','ai-art',statusText('Thử lại với một cuộc trò chuyện mới.')+featureButton('Xóa cuộc trò chuyện mẫu','clear-chat','secondary'),'side-purple'));
@@ -314,7 +312,9 @@ function assistantPage() {
 function sendAssistant(question, index) {
   const config=liveAssistant();
   let entry;
-  if (config) {
+  if (schoolLevelTopic(question)) {
+    entry={question,answer:'Pororo tập trung vào học phần và kỹ năng học đại học. Bạn có thể hỏi về cách ôn tập, viết báo cáo hoặc làm đồ án.',suggested:false};
+  } else if (config) {
     const match=index===undefined?config.suggestions.find((item)=>Object.values(item.prompt).some((label)=>normalize(label)===normalize(question))):config.suggestions[index];
     entry={question:index!==undefined && match?match.prompt:question,answer:match?.answer ?? config.fallback,
       resource:match?.resource,link:match?.destination,suggested:index!==undefined && Boolean(match)};
@@ -444,6 +444,9 @@ document.addEventListener('submit',(event)=>{
   if (!['ai-form','listing-form','new-post-form','reply-form','seller-message-form'].includes(form.id)) return;
   event.preventDefault();
   const field=(name)=>String(new FormData(form).get(name)||'').trim();
+  if (['listing-form','new-post-form'].includes(form.id) && schoolLevelTopic(field('title'))) {
+    toast('Vui lòng đăng nội dung dành cho sinh viên đại học.');return;
+  }
   if (form.id==='ai-form' && field('message')) sendAssistant(field('message'));
   if (publicBoard && (form.id==='listing-form' || form.id==='new-post-form' || form.id==='reply-form' && publicBoard.some((item)=>item.id===form.dataset.id))) {
     submitBoardForm(form,field);return;

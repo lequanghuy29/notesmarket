@@ -7,19 +7,20 @@ function boardText(data,key) {
   return siteLanguage.get()==='en' && data[key+'_en'] ? data[key+'_en'] : data[key] || '';
 }
 function boardPosts(community) {
-  return publicBoard?.filter((entry)=>entry.kind===(community?'community':'qa')).map((entry)=>({
+  return publicBoard?.filter((entry)=>entry.kind===(community?'community':'qa') && !schoolLevelTopic(entry.content.title,entry.content.title_en,...(entry.content.tags??[]))).map((entry)=>({
     id:entry.id,name:entry.name,category:entry.content.category,art:entry.content.art,
     title:entry.content.title,body:entry.content.body,tags:entry.content.tags??[entry.content.category],
     document:entry.content.document,board:entry
   }));
 }
 function boardListings() {
-  if (!publicBoard) return [...read('nm-listings'),...marketSamples,...docs.filter((item)=>item.price)];
-  const listings=publicBoard.filter((item)=>item.kind==='market').map((item)=>({
+  const local=read('nm-listings').filter((item)=>!schoolLevelTopic(item.title));
+  if (!publicBoard) return [...local,...[...marketSamples,...docs.filter((item)=>item.price)].filter((item)=>!schoolLevelTopic(item.title))];
+  const listings=publicBoard.filter((item)=>item.kind==='market' && !schoolLevelTopic(item.content.title,item.content.title_en)).map((item)=>({
     id:item.id,title:item.content.title,body:item.content.body,desc:item.content.body,
     subject:item.content.category,price:item.content.price,art:item.content.art||'cover-writing',seller:item.name,board:item
   }));
-  return [...read('nm-listings'),...listings];
+  return [...local,...listings];
 }
 function boardReplies(id) {
   return publicBoard?.filter((entry)=>entry.kind==='reply' && entry.parent===id) ?? [];
@@ -59,7 +60,10 @@ async function publicBoardRefresh({redraw = true} = {}) {
     if (!Array.isArray(items) || hasAccount!==pororoApi.hasSession())return;
     const changed=JSON.stringify(items)!==JSON.stringify(publicBoard) || JSON.stringify(inbox)!==JSON.stringify(sellerInbox);
     publicBoard=items;sellerInbox=hasAccount?inbox:[];
-    if (changed && redraw && ['home','qa','market','community','search'].includes(route()))render();
+    if (changed && redraw) {
+      if (boardPage(route())) render();
+      else updateSavedCount();
+    }
   } catch { /* Keep the last public board during a request failure. */ }
   finally { refreshingBoard=false; }
 }

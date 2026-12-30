@@ -1,7 +1,9 @@
 let learningContent;
 const localized = (value) => typeof value==='string' ? t(value) : value?.[siteLanguage.get()] ?? '';
-const liveCourses = () => learningContent?.filter((entry)=>entry.kind==='course') ?? [];
-const liveExams = () => learningContent?.filter((entry)=>entry.kind==='exam') ?? [];
+const learningForUniversity = (kind) => learningContent?.filter(({kind:entryKind,content})=>
+  entryKind===kind && !schoolLevelTopic(content.title?.vi,content.title?.en)) ?? [];
+const liveCourses = () => learningForUniversity('course');
+const liveExams = () => learningForUniversity('exam');
 const liveAssistant = () => learningContent?.find((entry)=>entry.kind==='assistant')?.content;
 let activeCourseId;
 let activeLessonId;
@@ -100,11 +102,12 @@ function learningCoursePage() {
   const done=courseCompletions(course);
   const count=lessons.filter((step)=>done.has(step.id)).length;
   const percent=Math.round(count/lessons.length*100);
-  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm']];
+  const tabs=[['lecture','Bài giảng'],['materials','Tài liệu đính kèm'],['discussion','Thảo luận']];
   const related=libraryDocuments().find((item)=>item.id===lesson.resource);
   const material=lesson.locked?lessonBody(course,lesson):related
     ? '<button class="subtle" data-doc="'+related.id+'">'+esc(documentTitle(related))+'</button>' : statusText('Bài học chưa có tài liệu đính kèm.');
-  const details=pageState.courseTab==='materials' ? material : lessonBody(course,lesson);
+  const details=pageState.courseTab==='discussion' ? courseDiscussion() :
+    pageState.courseTab==='materials' ? material : lessonBody(course,lesson);
   const selector=liveCourses().length>1?'<label class="learning-select">'+t('Chọn khóa học')+
     '<select id="managed-course">'+liveCourses().map((item)=>'<option value="'+item.id+'" '+(item.id===course.id?'selected':'')+'>'+
     esc(localized(item.content.title))+'</option>').join('')+'</select></label>':'';

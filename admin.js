@@ -179,8 +179,7 @@
 
   function renderPreview() {
     const audience = byId('preview-audience').value;
-    const studentItems = ['home','library','courses','quiz'];
-    const entries = draft.filter((item)=>studentItems.includes(item.id) && item.visible && (item.audience==='all' || audience==='members'));
+    const entries = draft.filter((item)=>item.visible && (item.audience==='all' || audience==='members'));
     byId('menu-preview').innerHTML = entries.length
       ? entries.map((item)=>`<li><span aria-hidden="true">${marks[item.icon]}</span>${escape(item.id==='library' && item.label==='Kho tài liệu' ? 'Tài liệu' :
         item.id==='quiz' && item.label==='Thi thử với AI' ? 'Ôn tập' : item.label || 'Mục chưa đặt tên')}</li>`).join('')

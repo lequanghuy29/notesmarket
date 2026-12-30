@@ -15,7 +15,9 @@ const icons = {
 const icon = (name) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + icons[name] + '</svg>';
 const sections = [
   ['home','Trang chủ','home'], ['library','Tài liệu','book'],
-  ['courses','Khóa học','play'], ['quiz','Ôn tập','quiz']
+  ['courses','Khóa học','play'], ['quiz','Ôn tập','quiz'],
+  ['market','Mua bán tài liệu','cart'], ['qa','Hỏi đáp','chat'],
+  ['community','Cộng đồng','people'], ['ai','Hỏi AI','spark']
 ];
 const defaultStudentLabels = {library:'Kho tài liệu',quiz:'Thi thử với AI'};
 const docs = [
@@ -28,17 +30,17 @@ const docs = [
 ];
 const initialQuestions = [
   {id:'q1',title:'Phân biệt hiện tại hoàn thành và hiện tại hoàn thành tiếp diễn thế nào?', answer:'Hiện tại hoàn thành thường nhấn mạnh kết quả. Hiện tại hoàn thành tiếp diễn thường nhấn mạnh quá trình đang diễn ra hoặc vừa kết thúc.'},
-  {id:'q2',title:'Công thức tính diện tích hình tam giác là gì?', answer:'Diện tích bằng một nửa tích của độ dài đáy và chiều cao ứng với đáy đó.'},
+  {id:'q2',title:'Khi diễn đạt lại ý của tác giả, có cần trích dẫn không?', answer:'Có. Nếu bạn sử dụng ý tưởng hoặc số liệu từ một nguồn, hãy ghi nguồn ngay cả khi đã diễn đạt lại bằng lời của mình.'},
   {id:'q3',title:'Luyện IELTS Speaking một mình nên bắt đầu từ đâu?', answer:'Chọn một câu hỏi Part 1, thu âm câu trả lời và nghe lại để kiểm tra độ rõ, cách nối ý và lỗi ngữ pháp. Sau đó trả lời lại cùng câu hỏi.'}
 ];
 const quiz = [
   {prompt:'Đạo hàm của f(x) = x² − 4x + 3 là gì?',options:['2x − 4','x − 4','2x + 3'],correct:0,why:'Đạo hàm của x² là 2x, của −4x là −4 và của hằng số là 0.'},
-  {prompt:'Nếu đáy tam giác dài 8 cm và chiều cao 5 cm, diện tích là bao nhiêu?',options:['40 cm²','20 cm²','13 cm²'],correct:1,why:'S = 8 × 5 ÷ 2 = 20 cm².'},
+  {prompt:'Phương trình tiếp tuyến của y = x² tại x = 1 là gì?',options:['y = x','y = 2x − 1','y = 2x + 1'],correct:1,why:'Tại x = 1, đồ thị đi qua (1, 1) và có hệ số góc 2, nên y − 1 = 2(x − 1).'},
   {prompt:'Khi bài IELTS Writing yêu cầu nêu quan điểm, đoạn mở bài cần làm gì?',options:['Liệt kê toàn bộ ví dụ','Chỉ chép lại đề','Giới thiệu chủ đề và nêu quan điểm'],correct:2,why:'Mở bài có thể diễn đạt lại đề và trình bày quan điểm rõ ràng để định hướng bài viết.'}
 ];
 const prompts = [
   ['Giải đáp thắc mắc','spark','Chọn một câu hỏi có lời giải mẫu trong mục Hỏi đáp.'],
-  ['Gợi ý tài liệu học','book','Bạn có thể bắt đầu với IELTS Writing Task 2, Digital Marketing căn bản hoặc Chuyên đề Hàm số lớp 12.'],
+  ['Gợi ý tài liệu học','book','Bạn có thể tìm mẫu báo cáo học phần, bảng kiểm đồ án nhóm hoặc tài liệu Digital Marketing.'],
   ['Luyện với đề mẫu','quiz','Đề mẫu gồm 3 câu về Toán và IELTS Writing.'],
   ['Tóm tắt kiến thức','save','Để tóm tắt một bài, ghi lại khái niệm chính, một ví dụ, rồi tự trả lời một câu hỏi kiểm tra.']
 ];
@@ -49,6 +51,12 @@ const saved = new Set(read('nm-saved'));
 const questions = [...read('nm-questions'),...initialQuestions];
 const esc = (value) => String(value).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize = (value) => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/đ/g,'d');
+const schoolLevelTopic = (...labels) => labels.some((label)=>{
+  if (typeof label!=='string') return false;
+  const topic=normalize(label).trim();
+  return topic==='bo on thi dai hoc' ||
+    /\b(?:thpt|trung hoc pho thong|cap (?:3|ba)|(?:lop|khoi|grade|year|toan)\s+(?:10|11|12)|high[ -]school|secondary school|university entrance exams?)\b/.test(topic);
+});
 const t = siteLanguage.text;
 const money = (value) => {
   const english = siteLanguage.get()==='en';
@@ -75,7 +83,9 @@ let lastTrigger;
 let renderedAddress;
 let pageAnimation;
 const warmedArt = new Set();
-const localPages = new Set([...Array.from(studentRoutes,(id)=>paths[id]),ieltsCoursePath]);
+const localPages = new Set([...Object.values(paths),ieltsCoursePath]);
+const boardPage = (current) => ['market','qa','community','search'].includes(current);
+const needsBoard = (current) => boardPage(current) || saved.size>0;
 
 function card(doc) {
   return '<article class="card"><button class="card-main" data-doc="'+doc.id+'"><img src="'+image(doc.art)+'" alt="" loading="lazy"><div class="card-copy"><span class="tag">'+esc(t(doc.subject))+'</span><h3>'+esc(documentTitle(doc))+'</h3><p>'+(doc.price ? money(doc.price)+' · '+t('Giá mẫu') : t('Miễn phí'))+'</p></div></button><button class="bookmark" data-save="'+doc.id+'" aria-label="'+esc(t('Lưu {title}',{title:documentTitle(doc)}))+'" aria-pressed="'+saved.has(doc.id)+'">'+icon('save')+'</button></article>';
@@ -91,7 +101,11 @@ function home() {
     : documents.slice(0,3);
   const links = [
     ['courses','play','Khóa học','Học theo từng bài và theo dõi tiến độ.','Vào khóa học'],
-    ['quiz','quiz','Ôn tập','Làm bài luyện tập, xem điểm và đọc lời giải.','Bắt đầu ôn tập']
+    ['quiz','quiz','Ôn tập','Làm bài luyện tập, xem điểm và đọc lời giải.','Bắt đầu ôn tập'],
+    ['market','cart','Mua bán tài liệu','Trao đổi giáo trình và học liệu đại học.','Xem học liệu'],
+    ['qa','chat','Hỏi đáp','Đặt câu hỏi về học phần, báo cáo và đồ án.','Vào Hỏi đáp'],
+    ['community','people','Cộng đồng','Chia sẻ kinh nghiệm học đại học.','Vào cộng đồng'],
+    ['ai','spark','Hỏi AI','Tìm gợi ý học tập cùng Pororo.','Mở Hỏi AI']
   ];
   return `<section class="hero">
     <img class="hero-art" src="${image(pageBanners.home)}" fetchpriority="high" alt="${t('Robot StudyHub Pororo đọc sách')}">
@@ -123,12 +137,20 @@ function searchPage(term) {
   const courses = query ? availableCourses().filter(({content})=>matches(
     content.title.vi,content.title.en,content.description.vi,content.description.en
   )) : [];
+  const listings = query ? boardListings().filter((doc)=>matches(
+    doc.title,documentTitle(doc),doc.subject,t(doc.subject),doc.seller,doc.desc,documentDescription(doc)
+  )) : [];
+  const posts = query ? searchablePosts().filter((post)=>matches(
+    post.title,postTitle(post),post.category,t(post.category),post.board?.content.title_en
+  )) : [];
   const results = [
     resources.length ? `<section><h2>${t('Tài liệu')}</h2>${cards(resources)}</section>` : '',
-    courses.length ? `<section><h2>${t('Khóa học')}</h2>${courseCards(courses)}</section>` : ''
+    courses.length ? `<section><h2>${t('Khóa học')}</h2>${courseCards(courses)}</section>` : '',
+    posts.length ? `<section><h2>${t('Bài viết và hỏi đáp')}</h2><div class="post-feed">${posts.map((post)=>postCard(post,true)).join('')}</div></section>` : '',
+    listings.length ? `<section><h2>${t('Mua bán tài liệu')}</h2>${cards(listings)}</section>` : ''
   ].join('');
-  return page('Kết quả tìm kiếm',esc(query?t('Từ khóa “{query}”',{query:term}):t('Nhập từ khóa để tìm tài liệu và khóa học.')),
-    results ? `<div class="student-search-results">${results}</div>` : query ? `<p class="empty">${t('Chưa tìm thấy tài liệu hoặc khóa học phù hợp.')}</p>` : '');
+  return page('Kết quả tìm kiếm',esc(query?t('Từ khóa “{query}”',{query:term}):t('Nhập từ khóa để tìm tài liệu, khóa học hoặc bài viết.')),
+    results ? `<div class="student-search-results">${results}</div>` : query ? `<p class="empty">${t('Chưa tìm thấy nội dung phù hợp.')}</p>` : '');
 }
 function updatePageChrome(current, term) {
   const address = location.pathname + location.search;
@@ -189,12 +211,12 @@ async function refreshNavigation() {
 function render() {
   const current=route(), term=searchTerm();
   updatePageChrome(current, term);
-  $('main').innerHTML = studentRoutes.has(current) && Object.hasOwn(richPages,current) ? richPages[current]() : current==='search' ? searchPage(term) : home();
+  $('main').innerHTML = Object.hasOwn(richPages,current) ? richPages[current]() : current==='search' ? searchPage(term) : home();
   updateInternalLinks($('main'));
   updateSavedCount();
 }
 function updateSavedCount() {
-  const count = libraryDocuments().filter((doc)=>saved.has(doc.id)).length;
+  const count = allDocuments().filter((doc)=>saved.has(doc.id)).length;
   $('saved-count').textContent=count;
   const label = count===1 && siteLanguage.get()==='en' ? 'Đã lưu một tài liệu' : 'Đã lưu {count} tài liệu';
   $('collection').setAttribute('aria-label',t(label,{count}));
@@ -223,6 +245,7 @@ function showDestination(resetScroll) {
   toggleMenu(false);
   render();
   if (route()==='courses') refreshCourseProgress();
+  if (needsBoard(route())) publicBoardRefresh();
 
   if (resetScroll) window.scrollTo(0, 0);
   const main = $('main');
@@ -294,7 +317,7 @@ function showQuiz() {
     item.options.map((o,i)=>'<button class="secondary choice" data-answer="'+i+'">'+esc(t(o))+'</button>').join(''));
 }
 function showSaved() {
-  dialog(t('Tài liệu đã lưu'),cards(libraryDocuments().filter(d=>saved.has(d.id))));
+  dialog(t('Tài liệu đã lưu'),cards(allDocuments().filter(d=>saved.has(d.id))));
 }
 function toast(message) {
   clearTimeout(toastTimer);
@@ -402,7 +425,7 @@ if (!navigator.connection?.saveData && !navigator.connection?.effectiveType?.end
   document.addEventListener('focusin', warmFromLink);
   if (!navigator.connection?.effectiveType || navigator.connection.effectiveType === '4g') {
     window.addEventListener('load', () => {
-      const warmBanners = () => studentRoutes.forEach(warmPageArt);
+      const warmBanners = () => Object.keys(pageBanners).forEach(warmPageArt);
       if (window.requestIdleCallback) window.requestIdleCallback(warmBanners, {timeout:2000});
       else window.setTimeout(warmBanners, 500);
     }, {once:true});
@@ -434,6 +457,7 @@ function refreshPublicData() {
   refreshCatalog();
   publicLearningRefresh();
   refreshCourseProgress();
+  if (needsBoard(route())) publicBoardRefresh();
 }
 document.addEventListener('visibilitychange', refreshPublicData);
 window.addEventListener('storage',(event)=>{
@@ -449,8 +473,10 @@ window.addEventListener('storage',(event)=>{
       render();
     }
     publicLearningRefresh();
+    publicBoardRefresh();
   }
   if (event.key === pororoApi.learningUpdateKey) publicLearningRefresh();
+  if (event.key === pororoApi.boardUpdateKey && needsBoard(route())) publicBoardRefresh();
 });
 window.setInterval(refreshPublicData, 30000);
 $('search-icon').innerHTML=icon('search');
