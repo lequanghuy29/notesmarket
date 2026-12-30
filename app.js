@@ -194,7 +194,8 @@ function render() {
   updateSavedCount();
 }
 function updateSavedCount() {
-  $('saved-count').textContent=saved.size;
+  const count = libraryDocuments().filter((doc)=>saved.has(doc.id)).length;
+  $('saved-count').textContent=count;
   const label = count===1 && siteLanguage.get()==='en' ? 'Đã lưu một tài liệu' : 'Đã lưu {count} tài liệu';
   $('collection').setAttribute('aria-label',t(label,{count}));
 }
